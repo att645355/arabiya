@@ -381,7 +381,7 @@ function pageRegister(pid, tid){
     <p class="sub">لازم تسجل بياناتك مرة واحدة قبل ما تحجز — وبعدها كل حجوزاتك بتتملي لوحدها</p>
     <div class="card">
       <label for="rName">الاسم</label>
-      <input id="rName" type="text" placeholder="اكتب اسمك" autocomplete="name">
+      <input id="rName" type="text" placeholder="اكتب اسمك" autocomplete="name" value="${AUTH_ON&&authUser&&authUser.displayName?esc(authUser.displayName):''}">
       <label for="rPhone">رقم الموبايل</label>
       <input id="rPhone" type="tel" inputmode="numeric" maxlength="11" placeholder="01xxxxxxxxx" autocomplete="tel">
       <label for="rBranch">الشعبة والمستوي</label>
@@ -408,6 +408,8 @@ function pageRegister(pid, tid){
 function pageForm(pid, cid){
   const p = findPoint(pid), c = store.cars.find(x=>x.id===cid);
   if(!p||!c) return pagePoints();
+  if(AUTH_ON && !authReady) return authWait();
+  if(AUTH_ON && !authUser){ location.hash = `#/login/${pid}/${cid}`; return; }
   const me = store.user;
   if(!me){ location.hash = `#/register/${pid}/${cid}`; return; }
   if(seatsLeft(c) <= 0){ location.hash = `#/type/${pid}`; return; }
@@ -604,6 +606,56 @@ function pageDone(id){
 }
 
 
+/* ---------- تسجيل الدخول (Firebase Auth) ----------
+   مقفول لحد ما تحط إعدادات Firebase هنا. وهو مقفول، الموقع شغال بالتسجيل المحلي.
+   ADMIN_EMAIL: إيميل الأدمن (مستخدم email/password في Firebase Auth). */
+const FIREBASE_CONFIG = null; /* {apiKey:'...', authDomain:'...', projectId:'...', appId:'...'} */
+const ADMIN_EMAIL = '';
+const AUTH_ON = !!FIREBASE_CONFIG;
+let authUser = null, authReady = !AUTH_ON, fbAuth = null;
+function loadScript(src){ return new Promise((ok,no)=>{ const e=document.createElement('script'); e.src=src; e.onload=ok; e.onerror=no; document.head.appendChild(e); }); }
+async function authInit(){
+  if(!AUTH_ON) return;
+  try{
+    const v='10.12.2';
+    await loadScript('https://www.gstatic.com/firebasejs/'+v+'/firebase-app-compat.js');
+    await loadScript('https://www.gstatic.com/firebasejs/'+v+'/firebase-auth-compat.js');
+    firebase.initializeApp(FIREBASE_CONFIG);
+    fbAuth = firebase.auth();
+    fbAuth.onAuthStateChanged(u=>{ authUser = u; authReady = true; route(); });
+  }catch(e){ authReady = true; route(); }
+}
+const isAdminUser = () => !!(authUser && ADMIN_EMAIL && authUser.email && authUser.email.toLowerCase()===ADMIN_EMAIL.toLowerCase());
+function authWait(){ app.innerHTML = '<div class="empty">'+I.clock+'<br>ثواني...</div>'; }
+function pageLogin(pid, cid){
+  if(authUser){ location.hash = (pid&&cid) ? `#/form/${pid}/${cid}` : '#/'; return; }
+  app.innerHTML = `
+    <h2 class="title">سجّل دخولك</h2>
+    <p class="sub">دخول بحساب جوجل قبل ما تحجز</p>
+    <div class="card"><button class="btn" id="gBtn">${I.user} الدخول بجوجل</button><div id="authErr" class="note" style="display:none;margin-top:12px"></div></div>`;
+  document.getElementById('gBtn').onclick = async ()=>{
+    try{ await fbAuth.signInWithPopup(new firebase.auth.GoogleAuthProvider()); }
+    catch(e){ const er=document.getElementById('authErr'); er.style.display='block'; er.textContent='مقدرناش نسجل دخولك. جرّب تاني.'; }
+  };
+}
+function pageAdminLogin(){
+  app.innerHTML = `
+    <button class="back" onclick="location.hash='#/'">${I.chev} الرئيسية</button>
+    <h2 class="title">دخول الإدارة</h2>
+    <div class="card">
+      <label for="aMail">الإيميل</label>
+      <input id="aMail" type="email" autocomplete="username" style="direction:ltr;text-align:right">
+      <label for="aPass">الباسورد</label>
+      <input id="aPass" type="password" autocomplete="current-password" style="direction:ltr;text-align:right">
+      <div id="authErr" class="note" style="display:none;margin-top:12px"></div>
+      <div style="margin-top:14px"><button class="btn" id="aBtn">${I.check} دخول</button></div>
+    </div>`;
+  document.getElementById('aBtn').onclick = async ()=>{
+    try{ await fbAuth.signInWithEmailAndPassword(document.getElementById('aMail').value.trim(), document.getElementById('aPass').value); }
+    catch(e){ const er=document.getElementById('authErr'); er.style.display='block'; er.textContent='الإيميل أو الباسورد غلط.'; }
+  };
+}
+
 /* ---------- تذكير + تقييم ---------- */
 function carTimeMs(b){
   const c = store.cars.find(x=>x.id===b.carId); if(!c||!b.dateISO) return null;
@@ -688,6 +740,7 @@ function pageBookings(){
 /* ---------- الإدارة والسواق ---------- */
 let adminQ = '';
 function pageAdmin(){
+  if(AUTH_ON){ if(!authReady) return authWait(); if(!isAdminUser()) return pageAdminLogin(); }
   const drivers = store.drivers, cars = store.cars, mode = store.settings.payMode==='now' ? 'now' : 'later';
   const q = adminQ.trim();
   const found = q ? store.users.filter(u=>u.name.includes(q)||u.phone.includes(q)) : [];
@@ -813,7 +866,8 @@ function route(){
   const h = location.hash.replace(/^#\/?/,'');
   const seg = h.split('/').filter(Boolean);
   document.querySelectorAll('.cta-bar').forEach(e=>e.remove());
-  if(seg[0]==='car' && seg[1]) pageCar(seg[1]);
+  if(seg[0]==='login') pageLogin(seg[1], seg[2]);
+  else if(seg[0]==='car' && seg[1]) pageCar(seg[1]);
   else if(seg[0]==='register') pageRegister(seg[1], seg[2]);
   else if(seg[0]==='type' && seg[1]) pageType(seg[1]);
   else if(seg[0]==='form' && seg[1] && seg[2]) pageForm(seg[1], seg[2]);
@@ -834,6 +888,7 @@ document.getElementById('myBookingsBtn').innerHTML = I.ticket;
 document.getElementById('myBookingsBtn').onclick = ()=>{ location.hash = '#/bookings'; };
 window.addEventListener('hashchange', route);
 
+authInit();
 route();
 </script>
 </body>

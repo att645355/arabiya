@@ -214,6 +214,31 @@ input,select{border:1px solid #e2e6ee;border-radius:14px;padding:12px 14px;font-
 .nav a.on{background:#0d1526;color:var(--accent)}
 body.hascta .nav{display:none}
 .btn[disabled]{opacity:.45;cursor:not-allowed;pointer-events:none}
+
+/* مربع رفع الصورة (+) زي akla */
+.upsq{width:68px;height:68px;flex:none;border:2px dashed var(--brand);background:var(--bubble);border-radius:16px;display:flex;align-items:center;justify-content:center;cursor:pointer;overflow:hidden;color:var(--brand);margin:4px 0}
+.upsq b{font-size:30px;font-weight:400;line-height:1;margin-top:-3px}.upsq img{width:100%;height:100%;object-fit:cover}.upsq.err{border-color:var(--danger)}
+.upsq.big{width:96px;height:96px}
+/* شاشة الدخول: ملء الشاشة بدون هيدر، نفس تركيب akla */
+.authv header.top,.authv .nav,.authv .cta-bar{display:none!important}
+.authv main{padding:0}
+.aw{max-width:370px;margin:0 auto;padding:28px 16px 40px;direction:rtl}
+.ab1,.ab2{background:#fff;border:1px solid #dbdbdb;border-radius:6px;padding:22px 34px;text-align:center}
+.ab2{margin-top:10px;padding:18px;font-size:14px}
+.ab2 a,.ab3 a{color:var(--brand);font-weight:700;cursor:pointer}
+.ab3{text-align:center;margin-top:14px;font-size:13px}
+.alogo{display:flex;align-items:center;justify-content:center;gap:10px;margin:6px 0 4px}
+.alogo .logo{width:54px;height:54px}.alogo .logo svg{width:30px;height:30px}
+.alogo b{font-size:40px;color:var(--ink);letter-spacing:-.5px}
+.asub{color:#8e8e8e;font-size:14px;font-weight:600;margin:0 0 18px}
+.abtn{display:block;width:100%;margin:10px 0 0;border:0;border-radius:8px;background:var(--brand);color:#fff;font:inherit;font-weight:700;padding:9px;cursor:pointer}
+.abtn.o{background:#fff;color:var(--brand);border:1px solid var(--brand)}
+.gbtn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;border:1px solid #dbdbdb;background:#fff;border-radius:8px;padding:9px;font:inherit;font-weight:600;cursor:pointer}
+.ai{display:block;width:100%;box-sizing:border-box;margin:0 0 7px;background:#fafafa;border:1px solid #dbdbdb;border-radius:4px;padding:10px;font-size:14px;text-align:right}
+.ai.err{border-color:var(--danger)}
+.aor{display:flex;align-items:center;gap:14px;margin:16px 0}.aor i{flex:1;height:1px;background:#dbdbdb}.aor span{color:#8e8e8e;font-size:13px;font-weight:700}
+.aterm{color:#8e8e8e;font-size:12px;margin:12px 0 0}
+.aup{display:flex;align-items:center;gap:12px;text-align:right;margin:2px 0 8px;font-size:13px;color:#8e8e8e}
 </style>
 </head>
 <body>
@@ -416,20 +441,14 @@ function pageCar(cid){
 
 function pageRegister(pid, tid){
   const p = findPoint(pid), t = TYPES[tid];
-  app.innerHTML = `
-    <h2 class="title">سجّل الأول</h2>
-    <p class="sub">لازم تسجل بياناتك مرة واحدة قبل ما تحجز — وبعدها كل حجوزاتك بتتملي لوحدها</p>
-    <div class="card">
-      <label for="rName">الاسم</label>
-      <input id="rName" type="text" placeholder="اكتب اسمك" autocomplete="name" value="${AUTH_ON&&authUser&&authUser.displayName?esc(authUser.displayName):''}">
-      <label for="rPhone">رقم الموبايل</label>
-      <input id="rPhone" type="tel" inputmode="numeric" maxlength="11" placeholder="01xxxxxxxxx" autocomplete="tel">
-      <label for="rBranch">الشعبة والمستوي</label>
-      <input id="rBranch" type="text" placeholder="مثال: شعبة عام — مستوي أول">
-      ${photoField().replace(/pPhoto/g,'rPhoto')}
-      <div style="margin-top:14px"><button class="btn" id="regBtn">${I.check} سجّل وكمّل الحجز</button></div>
-    </div>
-  `;
+  app.innerHTML = `<div class="aw"><div class="ab1">${authLogo()}
+    <div class="asub">سجّل بياناتك مرة واحدة قبل ما تحجز</div>
+    <input id="rName" class="ai" type="text" placeholder="الاسم" autocomplete="name" value="${AUTH_ON&&authUser&&authUser.displayName?esc(authUser.displayName):''}">
+    <input id="rPhone" class="ai" type="tel" inputmode="numeric" maxlength="11" placeholder="رقم الموبايل (01xxxxxxxxx)" autocomplete="tel">
+    <input id="rBranch" class="ai" type="text" placeholder="العنوان أو الفرع (اختياري)">
+    <div class="aup">${upSq('rPhoto')}<span>صورتك (اختياري)</span></div>
+    <button class="abtn" id="regBtn">سجّل وكمّل الحجز</button></div>
+    <div class="ab3"><a onclick="location.hash='#/'">‹ رجوع للرئيسية</a></div></div>`;
   document.getElementById('regBtn').onclick = async ()=>{
     const name = document.getElementById('rName').value.trim();
     const phone = document.getElementById('rPhone').value.trim();
@@ -465,12 +484,15 @@ function pageForm(pid, cid){
   let curType = 'go';
   const today = new Date();
   const iso = today.getFullYear() + '-' + String(today.getMonth()+1).padStart(2,'0') + '-' + String(today.getDate()).padStart(2,'0');
+  const opts = store.cars.filter(x=>x.pointId===pid && (seatsLeft(x)>0 || x.id===c.id)).sort((x,y)=>String(x.dateISO||'9999').localeCompare(String(y.dateISO||'9999')) || (x.createdAt||0)-(y.createdAt||0));
   const routeFor = tid => tid==='go' ? p.name + ' ← شبين الكوم' : tid==='back' ? 'شبين الكوم ← ' + p.name : p.name + ' ⇄ شبين الكوم';
   app.innerHTML = `
     <button class="back" onclick="location.hash='#/'">${I.chev} كل النقط</button>
     <h2 class="title">مسج الحجز</h2>
     <p class="sub">${esc(c.desc)} — تأكيد الحجز قبل ${esc(c.confirmBy)}${c.dateISO?' — '+carDate(c):''}</p>
     ${c.photo?`<img src="${c.photo}" alt="" style="width:100%;max-height:180px;object-fit:cover;border-radius:14px;margin-bottom:12px">`:''}
+    <label style="margin-top:0">اختار الميعاد</label>
+    <div class="chip-row" id="carChips" style="flex-wrap:wrap">${opts.map(o=>`<button class="chip ${o.id===c.id?'on':''}" onclick="location.hash='#/form/${pid}/${o.id}'">${esc(carDate(o)||'')}${carDate(o)?' · ':''}${esc(o.confirmBy)}</button>`).join('')}</div>
     <div class="chip-row" id="typeChips">
       ${Object.entries(TYPES).map(([id,t])=>`<button class="chip ${id==='go'?'on':''}" data-type="${id}">${t.name} — ${carPrice(c,id)} ج</button>`).join('')}
     </div>
@@ -579,9 +601,8 @@ function pagePay(id){
         <li><span class="n">2</span> حوّل ${b.price} جنيه على الرقم اللي فوق</li>
         <li><span class="n">3</span> صوّر شاشة التحويل وارفعها هنا، والإدارة تراجعها وتأكد حجزك</li>
       </ol>
-      <label for="fShot">سكرين شوت التحويل</label>
-      <input id="fShot" type="file" accept="image/*">
-      <img id="shotPrev" alt="" style="display:none;max-width:100%;max-height:260px;margin-top:10px;border-radius:12px;border:1px solid #d9dde6">
+      <label>سكرين شوت التحويل</label>
+      ${upSq('fShot','',true)}
       <label for="fSender">رقم فودافون كاش اللي حولت منه</label>
       <input id="fSender" type="tel" inputmode="numeric" placeholder="01XXXXXXXXX" maxlength="11">
       <label for="fRef">رقم عملية التحويل (اختياري)</label>
@@ -595,6 +616,7 @@ function pagePay(id){
   `;
   let shotData = '';
   document.getElementById('fShot').onchange = e=>{
+    upPrev(e.target);
     const f = e.target.files[0]; if(!f) return;
     const rd = new FileReader();
     rd.onload = ()=>{
@@ -604,8 +626,7 @@ function pagePay(id){
         const cv = document.createElement('canvas'); cv.width = Math.round(im.width*k); cv.height = Math.round(im.height*k);
         cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);
         shotData = cv.toDataURL('image/jpeg',0.6);
-        const pv = document.getElementById('shotPrev'); pv.src = shotData; pv.style.display='block';
-        document.getElementById('fShot').classList.remove('err');
+        document.getElementById('fShot').closest('.upsq').classList.remove('err');
       };
       im.src = rd.result;
     };
@@ -613,7 +634,7 @@ function pagePay(id){
   };
   document.getElementById('confirmBtn').onclick = ()=>{
     if(!signedUp()){ toast('سجّل الأول عشان تأكد الدفع'); sessionStorage.setItem('arNext','#/pay/'+id); location.hash = AUTH_ON ? '#/login' : `#/register/${b.pointId}/${b.carId}`; return; }
-    if(!shotData){ const f=document.getElementById('fShot'); f.classList.add('err'); f.focus(); toast('ارفع سكرين شوت التحويل الأول'); return; }
+    if(!shotData){ const f=document.getElementById('fShot'); f.closest('.upsq').classList.add('err'); toast('ارفع سكرين شوت التحويل الأول'); return; }
     const snd = document.getElementById('fSender').value.replace(/\D/g,'');
     if(!/^01\d{9}$/.test(snd)){ const f=document.getElementById('fSender'); f.classList.add('err'); f.focus(); toast('اكتب رقم فودافون كاش اللي حولت منه (١١ رقم)'); return; }
     const all = store.bookings;
@@ -690,28 +711,33 @@ async function authInit(){
 const isAdminUser = () => !!(authUser && ADMIN_EMAIL && authUser.email && authUser.email.toLowerCase()===ADMIN_EMAIL.toLowerCase());
 function authWait(){ app.innerHTML = '<div class="empty">'+I.clock+'<br>ثواني...</div>'; }
 function pageLogin(pid, cid, mode){
-  if(authUser){ location.hash = pid ? (cid&&cid!=='undefined' ? `#/form/${pid}/${cid}` : `#/form/${pid}`) : '#/'; return; }
-  const up = mode!=='in';
-  const next = (pid&&cid&&cid!=='undefined') ? `${pid}/${cid}` : (pid || '');
-  app.innerHTML = `
-    <h2 class="title">${up?'اعمل حساب':'سجّل دخولك'}</h2>
-    <p class="sub">بالإيميل ورقم الموبايل والباسورد</p>
-    <div class="chip-row">
-      <button class="chip ${up?'on':''}" data-m="up">حساب جديد</button>
-      <button class="chip ${!up?'on':''}" data-m="in">عندي حساب</button>
-    </div>
-    <div class="card">
-      ${up?`<label for="lName">الاسم</label><input id="lName" type="text" autocomplete="name">`:''}
-      <label for="lMail">الإيميل</label>
-      <input id="lMail" type="email" autocomplete="username" style="direction:ltr;text-align:right">
-      ${up?`<label for="lPhone">رقم الموبايل</label><input id="lPhone" type="tel" inputmode="numeric" maxlength="11" placeholder="01xxxxxxxxx" autocomplete="tel">
-      <label for="lBranch">الشعبة والمستوي</label><input id="lBranch" type="text" placeholder="مثال: شعبة عام — مستوي أول">${photoField().replace(/pPhoto/g,'lPhoto')}`:''}
-      <label for="lPass">الباسورد</label>
-      <input id="lPass" type="password" autocomplete="${up?'new-password':'current-password'}" style="direction:ltr;text-align:right">
-      <div id="authErr" class="note" style="display:none;margin-top:12px"></div>
-      <div style="margin-top:14px"><button class="btn" id="lBtn">${I.check} ${up?'اعمل الحساب':'دخول'}</button></div>
-    </div>`;
-  app.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>pageLogin(pid,cid,b.dataset.m));
+  if(authUser){
+    if(AUTH_ON && !store.user && mode!=='gsetup'){ return pageGSetup(); }
+    location.hash = pid ? (cid&&cid!=='undefined' ? `#/form/${pid}/${cid}` : `#/form/${pid}`) : '#/'; return;
+  }
+  const up = mode==='up';
+  const next = (pid&&cid&&cid!=='undefined') ? `${pid}/${cid}` : (pid && pid!=='in' && pid!=='up' ? pid : '');
+  const sw = m => `#/login/${next?next+'/':''}${m}`.replace('#/login//','#/login/');
+  app.innerHTML = `<div class="aw"><div class="ab1">${authLogo()}
+    <div class="asub">${up?'اعمل حساب واحجز عربيتك':'احجز عربيتك لشبين الكوم'}</div>
+    ${up?`${GBTN_HTML}<div class="aor"><i></i><span>أو</span><i></i></div>
+      <input id="lName" class="ai" type="text" autocomplete="name" placeholder="الاسم">
+      <input id="lMail" class="ai" type="email" autocapitalize="none" autocomplete="username" placeholder="الإيميل" style="direction:ltr">
+      <input id="lPhone" class="ai" type="tel" inputmode="numeric" maxlength="11" autocomplete="tel" placeholder="رقم الموبايل (01xxxxxxxxx)">
+      <input id="lBranch" class="ai" type="text" placeholder="العنوان أو الفرع (اختياري)">
+      <input id="lPass" class="ai" type="password" autocomplete="new-password" placeholder="الباسورد (6 أحرف أو أكتر)" style="direction:ltr">
+      <div class="aup">${upSq('lPhoto')}<span>صورتك (اختياري)</span></div>`
+    :`<input id="lMail" class="ai" type="email" autocapitalize="none" autocomplete="username" placeholder="الإيميل" style="direction:ltr">
+      <input id="lPass" class="ai" type="password" autocomplete="current-password" placeholder="الباسورد" style="direction:ltr">`}
+    <div id="authErr" class="aterm" style="display:none;color:var(--danger);font-weight:700"></div>
+    <button class="abtn" id="lBtn">${up?'إنشاء حساب':'تسجيل دخول'}</button>
+    ${up?'':`<div class="aor"><i></i><span>أو</span><i></i></div>${GBTN_HTML}`}
+  </div>
+  <div class="ab2">${up?'عندك حساب؟ <a id="swIn">تسجيل دخول</a>':'معندكش حساب؟ <a id="swUp">إنشاء حساب</a>'}</div>
+  <div class="ab3"><a onclick="location.hash='#/'">‹ رجوع للرئيسية</a></div></div>`;
+  const si = document.getElementById('swIn'), su = document.getElementById('swUp');
+  if(si) si.onclick = ()=>pageLogin(pid,cid,'in'); if(su) su.onclick = ()=>pageLogin(pid,cid,'up');
+  document.getElementById('gBtn').onclick = googleLogin;
   const fail = t=>{ const er=document.getElementById('authErr'); er.style.display='block'; er.textContent=t; };
   const val = id => document.getElementById(id) ? document.getElementById(id).value.trim() : '';
   document.getElementById('lBtn').onclick = async ()=>{
@@ -735,8 +761,42 @@ function pageLogin(pid, cid, mode){
       if(next) location.hash = '#/form/'+next;
     }catch(e){
       const c = e && e.code || '';
-      fail(c.includes('email-already')?'الإيميل ده متسجل قبل كده، اختار «عندي حساب».':c.includes('weak')?'الباسورد ضعيف.':(c.includes('wrong')||c.includes('invalid')||c.includes('user-not-found'))?'الإيميل أو الباسورد غلط.':'حصلت مشكلة. جرّب تاني.');
+      fail(c.includes('email-already')?'الإيميل ده متسجل قبل كده، اختار «تسجيل دخول».':c.includes('weak')?'الباسورد ضعيف.':(c.includes('wrong')||c.includes('invalid')||c.includes('user-not-found'))?'الإيميل أو الباسورد غلط.':'حصلت مشكلة. جرّب تاني.');
     }
+  };
+}
+/* بعد الدخول بجوجل: كمّل رقم الموبايل (مطلوب) وباسورد اختياري عشان تدخل بالإيميل بعدين */
+function pageGSetup(){
+  const u = authUser; if(!u){ location.hash='#/login'; return; }
+  app.innerHTML = `<div class="aw"><div class="ab1">${authLogo()}
+    <div class="asub" style="font-size:16px;color:var(--ink);font-weight:700">كمّل بيانات حسابك</div>
+    <p class="aterm" style="margin:0 0 12px">دخلت بحساب <b dir="ltr">${esc(u.email||'')}</b></p>
+    <input id="gName" class="ai" type="text" placeholder="الاسم" value="${esc(u.displayName||'')}">
+    <input id="gPhone" class="ai" type="tel" inputmode="numeric" maxlength="11" placeholder="رقم الموبايل (01xxxxxxxxx)">
+    <input id="gBranch" class="ai" type="text" placeholder="العنوان أو الفرع (اختياري)">
+    <input id="gPass" class="ai" type="password" autocomplete="new-password" placeholder="باسورد (اختياري، عشان تدخل بالإيميل بعدين)" style="direction:ltr">
+    <div class="aup">${upSq('gPhoto')}<span>صورتك (اختياري)</span></div>
+    <div id="authErr" class="aterm" style="display:none;color:var(--danger);font-weight:700"></div>
+    <button class="abtn" id="gSave">إنشاء حساب</button>
+    <div class="aterm">بعدها تقدر تدخل بجوجل أو بالإيميل والباسورد</div></div>
+    <div class="ab2"><a id="gOut">إلغاء وخروج</a></div></div>`;
+  document.getElementById('gOut').onclick = ()=>fbAuth.signOut();
+  const fail = t=>{ const er=document.getElementById('authErr'); er.style.display='block'; er.textContent=t; };
+  document.getElementById('gSave').onclick = async ()=>{
+    const v = id=>document.getElementById(id).value.trim();
+    const name=v('gName'), phone=v('gPhone'), branch=v('gBranch'), pass=document.getElementById('gPass').value;
+    if(name.length<2) return fail('اكتب اسمك.');
+    if(!/^01[0-9]{9}$/.test(phone)) return fail('رقم الموبايل لازم يكون 11 رقم ويبدأ بـ 01.');
+    if(pass && pass.length<6) return fail('الباسورد لازم 6 حروف أو أكتر.');
+    try{
+      if(pass && u.email) await u.linkWithCredential(firebase.auth.EmailAuthProvider.credential(u.email, pass));
+    }catch(e){ return fail('مقدرناش نضيف الباسورد. سيبه فاضي وكمّل، أو جرّب تاني.'); }
+    const photo = await readPhoto(document.getElementById('gPhoto').files[0]);
+    const me = {name, phone, branch, email:u.email||'', photo: photo || '', createdAt:Date.now()};
+    store.user = me;
+    if(!store.users.some(x=>x.phone===phone)) store.users = store.users.concat([{...me}]);
+    const nx = sessionStorage.getItem('arNext'); sessionStorage.removeItem('arNext');
+    location.hash = nx || '#/';
   };
 }
 function pageAdminLogin(){
@@ -792,6 +852,29 @@ function readCarPhoto(file){
   });
 }
 function photoField(){ return `<label for="pPhoto">صورتك (اختياري)</label><input id="pPhoto" type="file" accept="image/*">`; }
+/* المربع الأزرق (+): بيتملي بالصورة بعد الاختيار */
+function upSq(id, extra, big){ return `<label class="upsq${big?' big':''}"><b>+</b><input ${id?`id="${id}"`:''} type="file" accept="image/*" hidden onchange="upPrev(this)" ${extra||''}></label>`; }
+function upPrev(inp){
+  const lb = inp.closest('.upsq'); if(!lb) return;
+  const f = inp.files && inp.files[0], old = lb.querySelector('img,b'); lb.classList.remove('err');
+  if(!f){ if(old && old.tagName==='IMG'){ const b=document.createElement('b'); b.textContent='+'; old.replaceWith(b); } return; }
+  const im = document.createElement('img'); im.alt=''; im.src = URL.createObjectURL(f);
+  if(old) old.replaceWith(im);
+}
+const GBTN_HTML = `<button class="gbtn" type="button" id="gBtn"><svg viewBox="0 0 24 24" width="20" height="20"><path fill="#4285F4" d="M22 12.2c0-.7-.1-1.4-.2-2H12v3.8h5.6a4.8 4.8 0 0 1-2.1 3.1v2.6h3.4c2-1.8 3.1-4.5 3.1-7.5z"/><path fill="#34A853" d="M12 22.5c2.8 0 5.2-.9 6.9-2.5l-3.4-2.6c-.9.6-2.1 1-3.5 1-2.7 0-5-1.8-5.8-4.3H2.7v2.7A10.5 10.5 0 0 0 12 22.5z"/><path fill="#FBBC05" d="M6.2 14.1a6.3 6.3 0 0 1 0-4.2V7.2H2.7a10.5 10.5 0 0 0 0 9.6z"/><path fill="#EA4335" d="M12 5.9c1.5 0 2.9.5 4 1.6l3-3A10.5 10.5 0 0 0 2.7 7.2l3.5 2.7C7 7.7 9.3 5.9 12 5.9z"/></svg><span>المتابعة بحساب Google</span></button>`;
+const inApp = () => /FBAN|FBAV|FB_IAB|Instagram|Line\/|MicroMessenger|Snapchat|TikTok|; wv\)|WhatsApp/i.test(navigator.userAgent);
+function googleLogin(){
+  if(!AUTH_ON || !fbAuth) return toast('جوجل شغال على النسخة الأونلاين بس');
+  if(inApp()) return toast('افتح الموقع في كروم أو سفاري عشان تسجّل بجوجل');
+  const pr = new firebase.auth.GoogleAuthProvider(); pr.setCustomParameters({prompt:'select_account'});
+  fbAuth.signInWithPopup(pr).catch(er=>{
+    const c = er && er.code; window.__authErr = String(c)+' '+(er&&er.message);
+    if(c==='auth/popup-closed-by-user' || c==='auth/cancelled-popup-request') return;
+    if(c==='auth/popup-blocked' || c==='auth/operation-not-supported-in-this-environment'){ toast('بنحوّلك لصفحة جوجل...'); return fbAuth.signInWithRedirect(pr); }
+    toast(c==='auth/operation-not-allowed'?'تسجيل جوجل لسه مش متفعّل':c==='auth/unauthorized-domain'?'الدومين ده مش مسموح لجوجل':c==='auth/network-request-failed'?'النت ضعيف، جرب تاني':'مقدرناش نكمّل بجوجل، جرب تاني');
+  });
+}
+const authLogo = () => `<div class="alogo"><span class="logo">${I.car}</span><b>العربية</b></div>`;
 
 /* ---------- تذكير + تقييم ---------- */
 function carTimeMs(b){
@@ -849,6 +932,7 @@ function pageBookings(){
           <span>${I.wallet} ${b.price} جنيه</span>
         </div>
         ${tripPhase(b)==='past' ? (b.rating ? `<div class="rated">${I.star} قيّمت السواق ${b.rating} من 5</div>` : `<div class="rate" data-rate-for="${b.id}"><div class="rt">قيّم السواق</div><div class="stars">${[1,2,3,4,5].map(n=>`<button class="star" data-star="${n}" aria-label="${n}">${I.star}</button>`).join('')}</div></div>`) : ''}
+        ${liveCard(b)}
         <div class="actions">
           <button class="btn ghost" onclick="location.hash='#/msg/${b.id}'">شوف مسج الحجز</button>
           ${(b.status==='draft'||b.status==='rejected') ? `<button class="btn" onclick="location.hash='#/pay/${b.id}'">${b.status==='rejected'?'ارفع تحويل جديد':'كمّل الدفع'}</button>` : ''}
@@ -857,6 +941,7 @@ function pageBookings(){
       </div>`;
     }).join('')}
   `;
+  wireLive();
   app.querySelectorAll('[data-star]').forEach(sb=>{
     sb.onclick = ()=>{
       const id = sb.closest('[data-rate-for]').dataset.rateFor;
@@ -916,7 +1001,7 @@ function pageAdmin(){
       <label for="naBranch">العنوان أو الفرع (اختياري)</label>
       <input id="naBranch" type="text" autocomplete="off">
       <label for="naPhoto">صورة (اختياري)</label>
-      <input id="naPhoto" type="file" accept="image/*">
+      ${upSq('naPhoto')}
       <div style="margin-top:14px"><button class="btn" id="naBtn">${I.plus} اعمل الحساب</button></div>
       ${AUTH_ON?'':'<p class="sub" style="margin-top:10px">الحساب بيتسجل في القايمة وتقدر تعيّنه سواق أو تضيفه لأي عربية. الدخول بالإيميل والباسورد هيشتغل بعد ربط قاعدة البيانات.</p>'}
     </div>
@@ -950,7 +1035,7 @@ function pageAdmin(){
           <input data-f="pgo" data-d="${d.id}" type="tel" inputmode="numeric" placeholder="سعر الذهاب (جنيه)">
           <input data-f="pback" data-d="${d.id}" type="tel" inputmode="numeric" placeholder="سعر العودة (جنيه)">
           <input data-f="pround" data-d="${d.id}" type="tel" inputmode="numeric" placeholder="سعر ذهاب وعودة (جنيه)">
-          <input data-f="photo" data-d="${d.id}" type="file" accept="image/*" title="صورة العربية (اختياري)" style="grid-column:1/-1">
+          <div style="grid-column:1/-1;display:flex;align-items:center;gap:10px"><span class="sub" style="margin:0">صورة العربية (اختياري)</span>${upSq('', `data-f="photo" data-d="${d.id}"`)}</div>
         </div>
         <div class="actions">
           <button class="btn" data-addcar="${d.id}">${I.plus} ضيف العربية</button>
@@ -1062,7 +1147,7 @@ function pageAdminCar(cid){
     <div class="card">
       <h3 style="font-size:15px;font-weight:800">صورة العربية</h3>
       ${c.photo?`<img src="${c.photo}" alt="" data-cph style="width:100%;max-height:200px;object-fit:cover;border-radius:12px;margin-top:8px">`:'<p class="sub" style="margin-top:8px">مفيش صورة للعربية دي لسه.</p>'}
-      <input id="acPhoto" type="file" accept="image/*" style="margin-top:8px">
+      <div style="margin-top:8px">${upSq('acPhoto')}</div>
       <div class="actions"><button class="btn" id="acPhotoSave">${I.check} احفظ الصورة</button>${c.photo?'<button class="linkbtn" id="acPhotoDel">امسح الصورة</button>':''}</div>
     </div>
     <div class="card">
@@ -1119,7 +1204,7 @@ function pageSettings(){
     <p class="sub">${isAdminUser() ? 'حساب الإدارة' : 'بيانات حسابك'}</p>
     <div class="card">
       <h3 style="font-size:15px;font-weight:800">الصورة والبيانات</h3>
-      <div style="display:flex;align-items:center;gap:12px;margin:10px 0">${avatar(u.phone,u.name,64)}<div style="flex:1"><label for="sPhoto" style="margin-top:0">غيّر الصورة</label><input id="sPhoto" type="file" accept="image/*"></div></div>
+      <div style="display:flex;align-items:center;gap:12px;margin:10px 0">${avatar(u.phone,u.name,64)}<div style="flex:1"><label style="margin-top:0">غيّر الصورة</label>${upSq('sPhoto')}</div></div>
       <label for="sName">الاسم</label><input id="sName" type="text" value="${esc(u.name)}">
       <label for="sPhone">رقم الموبايل</label><input id="sPhone" type="tel" inputmode="numeric" maxlength="11" value="${esc(u.phone)}" style="direction:ltr;text-align:right">
       <label for="sBranch">العنوان أو الفرع</label><input id="sBranch" type="text" value="${esc(u.branch||'')}">
@@ -1161,45 +1246,98 @@ function pageSettings(){
     document.getElementById('sOut').onclick = ()=>{ fbAuth.signOut(); location.hash='#/'; };
   }
 }
+/* ---------- مكان العربية (مشاركة مباشرة من السواق للركاب المحجوزين بس) ---------- */
+let LIVE = {};          /* carId -> {lat,lng,acc,ts,driverUid,riders} (بيتملي من فايرستور في نسخة الربط) */
+let liveW = {};         /* carId -> watchId على جهاز السواق */
+let myPos = null;       /* موقع الراكب لحساب المسافة (بيطلبه بزرار) */
+const LIVE_FRESH_MS = 120000;
+const todayISO = () => { const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
+const liveFresh = c => { const l = LIVE[c.id]; return l && l.ts && (Date.now()-l.ts) < LIVE_FRESH_MS ? l : null; };
+function distKm(a,b,c,d){ const R=6371, r=x=>x*Math.PI/180, dl=r(c-a), dn=r(d-b); const h=Math.sin(dl/2)**2+Math.cos(r(a))*Math.cos(r(c))*Math.sin(dn/2)**2; return 2*R*Math.asin(Math.sqrt(h)); }
+function liveOn(c){
+  if(!AUTH_ON){ toast('مشاركة المكان بتشتغل بعد ربط قاعدة البيانات'); return; }
+  if(!navigator.geolocation){ toast('الجهاز مش بيدعم تحديد الموقع'); return; }
+  if(liveW[c.id]!=null) return;
+  let last = 0;
+  liveW[c.id] = navigator.geolocation.watchPosition(pos=>{
+    const now = Date.now(); if(now-last < 8000) return; last = now;
+    const riders = [...new Set(store.bookings.filter(b=>b.carId===c.id && b.status!=='cancelled' && b.status!=='rejected' && b.ownerUid).map(b=>b.ownerUid))];
+    fdb.collection('ar_live').doc(c.id).set({driverUid:authUser.uid, riders, lat:+pos.coords.latitude.toFixed(5), lng:+pos.coords.longitude.toFixed(5), acc:Math.round(pos.coords.accuracy||0), ts:now}).catch(fsErr);
+  }, err=>{ toast(err && err.code===1 ? 'لازم تسمح للموقع من إعدادات المتصفح' : 'مقدرناش نحدد موقعك'); liveOff(c); }, {enableHighAccuracy:true, maximumAge:5000, timeout:20000});
+  pageDriver(driverPageId);
+}
+function liveOff(c){
+  if(liveW[c.id]!=null){ try{ navigator.geolocation.clearWatch(liveW[c.id]); }catch(e){} delete liveW[c.id]; }
+  if(AUTH_ON && fdb) fdb.collection('ar_live').doc(c.id).delete().catch(()=>{});
+  if(location.hash.indexOf('#/driver/')===0) pageDriver(driverPageId);
+}
+let driverPageId = '';
+/* كارت مكان العربية عند الراكب: بيظهر في يوم العربية بس وللمحجوزين عليها */
+function liveCard(b){
+  if(!AUTH_ON) return '';
+  const c = store.cars.find(x=>x.id===b.carId); if(!c || c.dateISO!==todayISO()) return '';
+  if(b.status==='cancelled' || b.status==='rejected') return '';
+  const l = liveFresh(c);
+  if(!l) return `<div class="note" style="margin-top:10px">${I.pin} مكان العربية: السواق لسه مبدأش يشارك موقعه. هيظهر هنا لما يبدأ.</div>`;
+  const d = myPos ? distKm(myPos.lat,myPos.lng,l.lat,l.lng) : null;
+  const ago = Math.max(1, Math.round((Date.now()-l.ts)/1000));
+  const bb = `${l.lng-0.01},${l.lat-0.006},${l.lng+0.01},${l.lat+0.006}`;
+  return `<div class="card" style="margin-top:10px;padding:10px">
+    <div style="font-weight:800;font-size:14px">${I.pin} العربية في الطريق</div>
+    <div class="sub" style="margin:4px 0 8px">${d!=null ? 'على بعد '+(d<1?Math.round(d*1000)+' متر':d.toFixed(1)+' كم')+' منك — ' : ''}آخر تحديث من ${ago<60?ago+' ثانية':Math.round(ago/60)+' دقيقة'}</div>
+    <iframe title="خريطة" style="width:100%;height:190px;border:0;border-radius:12px" loading="lazy" src="https://www.openstreetmap.org/export/embed.html?bbox=${bb}&layer=mapnik&marker=${l.lat},${l.lng}"></iframe>
+    <div class="actions"><a class="btn ghost" style="text-decoration:none" target="_blank" rel="noopener" href="https://www.google.com/maps?q=${l.lat},${l.lng}">افتح في الخرائط</a><button class="btn" data-mypos="1">${I.pin} احسب بعدها عني</button></div>
+  </div>`;
+}
+function wireLive(){
+  app.querySelectorAll('[data-mypos]').forEach(btn=>btn.onclick=()=>{
+    if(!navigator.geolocation) return toast('الجهاز مش بيدعم تحديد الموقع');
+    navigator.geolocation.getCurrentPosition(p=>{ myPos={lat:p.coords.latitude,lng:p.coords.longitude}; route(); }, ()=>toast('لازم تسمح للموقع عشان نحسب المسافة'), {enableHighAccuracy:true, timeout:15000});
+  });
+}
+
 function pageDriver(id){
   const d = store.drivers.find(x=>x.id===id);
   if(!d) return pageAdmin();
   if(AUTH_ON){ if(!authReady) return authWait(); const me0 = store.user; if(!isAdminUser() && !(me0 && me0.phone===d.phone)){ location.hash='#/'; return; } }
-  const mine = store.cars.filter(c=>c.driverId===d.id);
+  driverPageId = id;
+  const isAdm = !AUTH_ON || isAdminUser();
+  const mine = store.cars.filter(c=>c.driverId===d.id).sort((x,y)=>String(x.dateISO||'').localeCompare(String(y.dateISO||'')));
   app.innerHTML = `
-    <button class="back" onclick="location.hash='#/admin'">${I.chev} الإدارة</button>
-    <div class="card">
-      <div style="display:flex;align-items:center;gap:12px">
-        <div class="point-ic">${I.steer}</div>
-        <div style="flex:1"><h3 style="font-size:17px;font-weight:800">${avatar(d.phone,d.name,36)}${esc(d.name)}${vbadge()}</h3>
-          <div class="bm" style="direction:ltr;justify-content:flex-end">${esc(d.phone)}</div></div>
-        <a class="iconbtn" style="background:var(--brand)" href="tel:${esc(d.phone)}">${I.phoneCall}</a>
-      </div>
-    </div>
+    ${isAdm ? `<button class="back" onclick="location.hash='#/admin'">${I.chev} الإدارة</button>` : ''}
+    <h2 class="title">عربيتي</h2>
     ${mine.length===0 ? `<div class="empty">${I.car}<br>لسه مفيش عربية متضافة ليك.</div>` : ''}
     ${mine.map(c=>{
       const p = findPoint(c.pointId);
       const riders = store.bookings.filter(b=>b.carId===c.id && b.status!=='cancelled' && b.status!=='rejected');
+      const on = liveW[c.id]!=null;
       return `<div class="card">
+        <button class="btn ${on?'ghost':''}" data-live="${c.id}" style="width:100%">${I.pin} ${on?'وقّف مشاركة موقعي':'شارك موقعي مع الركاب'}</button>
+        <p class="sub" style="margin:8px 0 0">${on?'الركاب المحجوزين على العربية دي بس شايفين مكانك دلوقتي. لازم تسيب الصفحة مفتوحة.':'الركاب المحجوزين على العربية دي بس هيشوفوا مكانك وبعدك عنهم لحد ما توصل.'}</p>
+        ${AUTH_ON?'':`<div class="note" style="margin-top:8px">المشاركة بتشتغل بعد ربط قاعدة البيانات، النسخة الحالية على جهاز واحد.</div>`}
+      </div>
+      <div class="card">
         <h3 style="font-size:16px;font-weight:800">${I.car} ${esc(c.desc)}</h3>
         <div class="bm" style="font-size:12.5px;color:var(--muted)">
-          <span>${I.pin} ${p?p.name:''}</span><span>${I.clock} تأكيد قبل ${esc(c.confirmBy)}</span><span>${I.user} ${riders.length}/${c.seats}</span>${driverRating(d.id)?`<span>${ratingText(driverRating(d.id))}</span>`:''}</div>
-        <div class="actions" style="margin-top:10px"><button class="btn ghost" data-copylink="${c.id}">${I.copy} انسخ لينك العربية</button></div>
-        <div class="note" style="margin-top:10px">${I.pin} مكان العربية: الراكبين المحجوزين على العربية دي بس هيشوفوه وقت الرحلة. الخريطة محتاجة السيرفر ومشاركة GPS من تليفونك، ولسه متفعلتش.</div>
+          <span>${I.pin} ${p?esc(p.name):''}</span>${carDate(c)?`<span>${I.clock} ${carDate(c)}</span>`:''}<span>${I.clock} تأكيد قبل ${esc(c.confirmBy)}</span><span>${I.user} ${riders.length}/${c.seats}</span>${driverRating(d.id)?`<span>${ratingText(driverRating(d.id))}</span>`:''}</div>
       </div>
+      <h3 style="font-size:15px;font-weight:800;margin:6px 0 10px">الركاب (${riders.length})</h3>
       ${riders.length===0 ? `<div class="empty" style="padding:14px 0">مفيش حد حاجز على العربية دي لسه.</div>` : ''}
       ${riders.map(b=>`<div class="card booking-card">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
           <h4>${avatar(b.phone,b.name,30)}${esc(b.name)}</h4>
           ${b.status==='confirmed' ? `<span class="badge ok">${I.check} دفع</span>` : `<span class="badge">${I.clock} مستني الدفع</span>`}
         </div>
-        <div class="bm"><span>${I.pin} ${p?p.name:''}</span><span>${I.ticket} ${esc(b.typeName)}</span><span>${I.clock} ${esc(b.dateText)} — ${esc(b.startText)}${b.endText?' إلى '+esc(b.endText):''}</span></div>
-        ${b.branch?`<div class="bm"><span>${I.user} ${esc(b.branch)}</span></div>`:''}
-        <div class="actions"><a class="btn" style="text-decoration:none" href="tel:${esc(b.phone)}">${I.phoneCall} <span style="direction:ltr">${esc(b.phone)}</span></a></div>
+        <div class="kv"><span class="k">رقم الموبايل</span><span class="v" dir="ltr">${esc(b.phone)}</span></div>
+        <div class="kv"><span class="k">راكب منين</span><span class="v">${esc((findPoint(b.pointId)||{}).name||'')}</span></div>
+        <div class="kv"><span class="k">النوع</span><span class="v">${esc(b.typeName||'')}</span></div>
+        <div class="kv"><span class="k">الوقت</span><span class="v">${esc(b.dateText||'')} — ${esc(b.startText||'')}${b.endText?' إلى '+esc(b.endText):''}</span></div>
+        ${b.branch?`<div class="kv"><span class="k">العنوان أو الفرع</span><span class="v">${esc(b.branch)}</span></div>`:''}
+        <div class="actions"><a class="btn" style="text-decoration:none" href="tel:${esc(b.phone)}">${I.phoneCall} اتصل</a></div>
       </div>`).join('')}`;
     }).join('')}
   `;
-  wireCopy();
+  app.querySelectorAll('[data-live]').forEach(btn=>btn.onclick=()=>{ const c = store.cars.find(x=>x.id===btn.dataset.live); if(!c) return; liveW[c.id]!=null ? liveOff(c) : liveOn(c); });
 }
 
 /* ---------- التوجيه ---------- */
@@ -1222,11 +1360,13 @@ function updateNav(){
   const nav = document.getElementById('nav'); if(!nav) return;
   const seg = (location.hash.replace(/^#\/?/,'').split('/')[0]) || '';
   const showAdmin = !AUTH_ON || isAdminUser();
+  const meU = store.user, myDrv = meU ? store.drivers.find(x=>x.phone===meU.phone) : null;
   nav.innerHTML =
     `<a href="#/" class="${seg===''||seg==='type'||seg==='form'||seg==='car'?'on':''}">${I.car}<span>الرئيسية</span></a>` +
     `<a href="#/bookings" class="${seg==='bookings'||seg==='msg'||seg==='pay'||seg==='done'?'on':''}">${I.ticket}<span>حجوزاتي</span></a>` +
+    (myDrv && !showAdmin ? `<a href="#/driver/${myDrv.id}" class="${seg==='driver'?'on':''}">${I.steer}<span>عربيتي</span></a>` : '') +
     (showAdmin ? `<a href="#/admin" class="${seg==='admin'||seg==='driver'?'on':''}">${I.user}<span>الإدارة</span></a>` : '');
-  nav.style.display = (seg==='login') ? 'none' : '';
+  nav.style.display = (seg==='login'||seg==='register') ? 'none' : '';
   document.body.classList.toggle('hascta', !!document.querySelector('.cta-bar'));
 }
 
@@ -1248,6 +1388,7 @@ function route(){
   else if(seg[0]==='driver' && seg[1]) pageDriver(seg[1]);
   else if(seg[0]==='bookings') pageBookings();
   else pagePoints();
+  document.body.classList.toggle('authv', seg[0]==='login' || seg[0]==='register' || (AUTH_ON && authUser && !store.user && authReady));
   addReminder();
   updateNav();
   window.scrollTo(0,0);

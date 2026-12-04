@@ -210,6 +210,7 @@ input,select{border:1px solid #e2e6ee;border-radius:14px;padding:12px 14px;font-
 .nav a svg{width:20px;height:20px}
 .nav a.on{background:#0d1526;color:var(--accent)}
 body.hascta .nav{display:none}
+.btn[disabled]{opacity:.45;cursor:not-allowed;pointer-events:none}
 </style>
 </head>
 <body>
@@ -341,6 +342,9 @@ function pagePoints(){
 }
 
 const seatsLeft = c => c.seats - store.bookings.filter(b=>b.carId===c.id && b.status!=='cancelled' && b.status!=='rejected').length;
+const tomorrowISO = () => { const d=new Date(); d.setDate(d.getDate()+1); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
+const carDate = c => c.dateISO ? fmtDate(c.dateISO) : '';
+const carStats = c => { const a=store.bookings.filter(b=>b.carId===c.id && b.status!=='cancelled' && b.status!=='rejected'); return {booked:a.length, paid:a.filter(b=>b.status==='confirmed').length}; };
 function pageType(pid){
   const p = findPoint(pid);
   if(!p) return pagePoints();
@@ -356,7 +360,8 @@ function pageType(pid){
         <div class="point-ic">${I.car}</div>
         <div>
           <h3>${esc(c.desc)}</h3>
-          <div class="meta">${I.clock} تأكيد الحجز قبل ${esc(c.confirmBy)}${(()=>{const d=store.drivers.find(x=>x.id===c.driverId);return d?` — ${avatar(d.phone,d.name,20)}${esc(d.name)}${vbadge()}`:''})()}</div>
+          <div class="meta">${(()=>{const t=carStats(c);return `حاجزين ${t.booked} · دافعين ${t.paid} من ${c.seats}`})()}</div>
+          <div class="meta">${carDate(c)?carDate(c)+' · ':''}${I.clock} تأكيد الحجز قبل ${esc(c.confirmBy)}${(()=>{const d=store.drivers.find(x=>x.id===c.driverId);return d?` — ${avatar(d.phone,d.name,20)}${esc(d.name)}${vbadge()}`:''})()}</div>
         </div>
         <span class="price">${full?'خلصت':left+'/'+c.seats}<small>${full?'كامل العدد':'كرسي فاضل'}</small></span>
       </button>`;
@@ -389,10 +394,13 @@ function pageCar(cid){
       </div>
       <div class="kv" style="margin-top:10px"><span class="k">\u0646\u0642\u0637\u0629 \u0627\u0644\u0627\u0646\u0637\u0644\u0627\u0642</span><span class="v">${p?p.name:''}</span></div>
       <div class="kv"><span class="k">\u062a\u0623\u0643\u064a\u062f \u0627\u0644\u062d\u062c\u0632 \u0642\u0628\u0644</span><span class="v">${esc(c.confirmBy)}</span></div>
+      ${c.dateISO?`<div class="kv"><span class="k">التاريخ</span><span class="v">${carDate(c)}</span></div>`:''}
+      <div class="kv"><span class="k">حاجزين</span><span class="v">${carStats(c).booked} من ${c.seats}</span></div>
+      <div class="kv"><span class="k">دفعهم اتأكد</span><span class="v">${carStats(c).paid} من ${c.seats}</span></div>
       <div class="kv"><span class="k">\u0627\u0644\u0643\u0631\u0627\u0633\u064a</span><span class="v">${full?'\u062e\u0644\u0635\u062a \u2014 \u0643\u0627\u0645\u0644 \u0627\u0644\u0639\u062f\u062f':left+' \u0641\u0627\u0636\u0644\u0629 \u0645\u0646 '+c.seats}</span></div>
     </div>
     <div class="cta-bar"><div class="cta-inner">
-      ${full?'':`<button class="btn" onclick="location.hash='#/form/${c.pointId}/${c.id}'">\u0627\u062d\u062c\u0632 \u0643\u0631\u0633\u064a</button>`}
+      <button class="btn" ${full?'disabled aria-disabled="true"':`onclick="location.hash='#/form/${c.pointId}/${c.id}'"`}>${full?'العربية كاملة':'\u0627\u062d\u062c\u0632 \u0643\u0631\u0633\u064a'}</button>
       <button class="btn ghost" data-copylink="${c.id}">${I.copy} \u0627\u0646\u0633\u062e \u0644\u064a\u0646\u0643 \u0627\u0644\u0639\u0631\u0628\u064a\u0629</button>
     </div></div>`;
   wireCopy();
@@ -455,7 +463,7 @@ function pageForm(pid, cid){
       <div class="kv"><span class="k">رقم الموبايل</span><span class="v" style="direction:ltr">${esc(me.phone)}</span></div>
       ${me.branch ? `<div class="kv"><span class="k">الشعبة والمستوي</span><span class="v">${esc(me.branch)}</span></div>` : ''}
       <label for="fDate">اليوم والتاريخ</label>
-      <input id="fDate" type="date" value="${iso}">
+      <input id="fDate" type="date" value="${c.dateISO||iso}" ${c.dateISO?'disabled':''}>
       <div class="two-col">
         <div>
           <label for="fStart">هتبدأ الساعة كام</label>
@@ -869,6 +877,7 @@ function pageAdmin(){
           <input data-f="seats" data-d="${d.id}" type="tel" inputmode="numeric" placeholder="عدد الكراسي">
           <select data-f="point" data-d="${d.id}">${POINTS.map(p=>`<option value="${p.id}">${p.name}</option>`).join('')}</select>
           <input data-f="confirm" data-d="${d.id}" type="time" title="معاد تأكيد الحجز">
+          <input data-f="date" data-d="${d.id}" type="date" title="تاريخ العربية" value="${tomorrowISO()}">
         </div>
         <div class="actions">
           <button class="btn" data-addcar="${d.id}">${I.plus} ضيف العربية</button>
@@ -900,9 +909,9 @@ function pageAdmin(){
     const id = b.dataset.addcar, g = f=>app.querySelector(`[data-f="${f}"][data-d="${id}"]`);
     const desc = g('desc').value.trim(), seats = parseInt(g('seats').value,10), conf = g('confirm').value;
     let ok = true;
-    [[g('desc'),desc.length<2],[g('seats'),!(seats>0)],[g('confirm'),!conf]].forEach(([el,bad])=>{ el.classList.toggle('err',bad); if(bad) ok=false; });
+    [[g('desc'),desc.length<2],[g('seats'),!(seats>0)],[g('confirm'),!conf],[g('date'),!g('date').value]].forEach(([el,bad])=>{ el.classList.toggle('err',bad); if(bad) ok=false; });
     if(!ok) return;
-    store.cars = store.cars.concat([{id:'C'+Date.now().toString(36).toUpperCase(), driverId:id, pointId:g('point').value, desc, seats, confirmBy:fmtTime(conf), createdAt:Date.now()}]);
+    store.cars = store.cars.concat([{id:'C'+Date.now().toString(36).toUpperCase(), driverId:id, pointId:g('point').value, desc, seats, confirmBy:fmtTime(conf), dateISO:g('date').value, createdAt:Date.now()}]);
     pageAdmin();
   });
   app.querySelectorAll('[data-del-driver]').forEach(b=>b.onclick=()=>{

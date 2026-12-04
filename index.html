@@ -586,7 +586,7 @@ function pageForm(pid, cid){
       status:'draft', ref:'', createdAt: Date.now()
     });
     store.bookings = all;
-    location.hash = ((c.payMode || store.settings.payMode)==='now' ? '#/pay/' : '#/msg/') + id;
+    location.hash = ((c.payMode || store.settings.payMode)==='now' ? '#/pay/' : '#/bookings/') + id;
   };
   app.querySelectorAll('#typeChips .chip').forEach(ch=>{
     ch.onclick = ()=>{
@@ -1027,7 +1027,6 @@ function pageBookings(){
         ${tripPhase(b)==='past' ? (b.rating ? `<div class="rated">${I.star} قيّمت السواق ${b.rating} من 5</div>` : `<div class="rate" data-rate-for="${b.id}"><div class="rt">قيّم السواق</div><div class="stars">${[1,2,3,4,5].map(n=>`<button class="star" data-star="${n}" aria-label="${n}">${I.star}</button>`).join('')}</div></div>`) : ''}
         ${liveCard(b)}
         <div class="actions">
-          <button class="btn ghost" onclick="location.hash='#/msg/${b.id}'">شوف مسج الحجز</button>
           ${(b.status==='draft'||b.status==='rejected') ? `<button class="btn" onclick="location.hash='#/pay/${b.id}'">${b.status==='rejected'?'ارفع تحويل جديد':'ادفع دلوقتي عشان الحجز يتأكد'}</button>` : ''}
           <button class="linkbtn" data-cancel="${b.id}">إلغاء</button>
         </div>
@@ -1483,7 +1482,7 @@ function route(){
   else if(seg[0]==='register') pageRegister(seg[1], seg[2]);
   else if(seg[0]==='type' && seg[1]) pageForm(seg[1]);
   else if(seg[0]==='form' && seg[1]) pageForm(seg[1], seg[2]);
-  else if(seg[0]==='msg' && seg[1]) pageMsg(seg[1]);
+  else if(seg[0]==='msg' && seg[1]) location.replace('#/bookings');
   else if(seg[0]==='pay' && seg[1]) pagePay(seg[1]);
   else if(seg[0]==='done' && seg[1]) pageDone(seg[1]);
   else if(seg[0]==='settings') pageSettings();

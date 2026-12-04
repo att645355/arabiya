@@ -466,7 +466,7 @@ const pickCar = pid => store.cars.filter(c=>c.pointId===pid && seatsLeft(c)>0).s
 const carPrice = (c,type) => { const v = c && c.prices && Number(c.prices[type]); return v>0 ? v : TYPES[type].price; };
 const tomorrowISO = () => { const d=new Date(); d.setDate(d.getDate()+1); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
 const carDate = c => c.dateISO ? fmtDate(c.dateISO) : '';
-const tripsOf = c => c.tripMode==='go' ? ['go'] : c.tripMode==='back' ? ['back'] : ['go','round'];
+const tripsOf = c => c.tripMode==='go' ? ['go'] : c.tripMode==='back' ? ['back'] : c.tripMode==='round' ? ['round'] : ['go','back','round'];
 const clockMs = (c,txt) => { if(!c.dateISO) return null; const m=String(txt||'').match(/(\d+):(\d+)\s*(\S)/); if(!m) return null; let h=+m[1]%12; if(m[3]==='م') h+=12; const d=new Date(c.dateISO+'T00:00:00'); d.setHours(h,+m[2],0,0); return d.getTime(); };
 const bookClosed = c => { const t=clockMs(c,c.confirmBy); return t!==null && Date.now()>=t; };
 const liveWindow = c => { const t=clockMs(c,c.departAt||c.confirmBy); if(t===null) return false; const n=Date.now(); return n>=t-3600000 && n<=t+3*3600000; };
@@ -1219,9 +1219,9 @@ function pageAdminCar(cid){
     <div class="card">
       <h3 style="font-size:15px;font-weight:800">نوع الرحلة للعربية دي</h3>
       <div class="chip-row">
-        <button class="chip ${(c.tripMode||'all')==='all'?'on':''}" data-ctm="all">ذهاب وعودة (الكل)</button>
         <button class="chip ${c.tripMode==='go'?'on':''}" data-ctm="go">ذهاب بس</button>
         <button class="chip ${c.tripMode==='back'?'on':''}" data-ctm="back">عودة بس</button>
+        <button class="chip ${c.tripMode==='round'?'on':''}" data-ctm="round">ذهاب وعودة</button>
       </div>
     </div>
     <div class="card">
@@ -1564,9 +1564,9 @@ function pageNewCar(){
       </div>
       <label>نوع الرحلة</label>
       <div class="chip-row" id="ncTrip">
-        <button class="chip on" data-trip="all">ذهاب وعودة (الكل)</button>
-        <button class="chip" data-trip="go">ذهاب بس</button>
+        <button class="chip on" data-trip="go">ذهاب بس</button>
         <button class="chip" data-trip="back">عودة بس</button>
+        <button class="chip" data-trip="round">ذهاب وعودة</button>
       </div>
       <label for="ncDriver">السواق</label>
       <select id="ncDriver">${drivers.length ? drivers.map(d=>`<option value="${esc(d.id)}">${esc(d.name)} — ${esc(d.phone)}</option>`).join('') : '<option value="">مفيش سواق دلوقتي — تعيّنه بعدين</option>'}</select>
@@ -1579,7 +1579,7 @@ function pageNewCar(){
       <div style="display:flex;align-items:center;gap:10px;margin-top:12px"><span class="sub" style="margin:0">صورة العربية (اختياري)</span>${upSq('ncPhoto')}</div>
     </div>
     <div class="cta-bar"><div class="cta-inner"><button class="btn" id="ncSave">${I.plus} ضيف العربية</button></div></div>`;
-  let ncTrip = 'all';
+  let ncTrip = 'go';
   const syncNc = ()=>{ [['go','ncGo'],['back','ncBack'],['round','ncRound']].forEach(([t,id])=>{ const el=document.getElementById(id); el.parentElement.style.display = tripsOf({tripMode:ncTrip}).includes(t) ? '' : 'none'; el.classList.remove('err'); }); };
   app.querySelectorAll('#ncTrip .chip').forEach(ch=>ch.onclick=()=>{ ncTrip = ch.dataset.trip; syncNc(); app.querySelectorAll('#ncTrip .chip').forEach(x=>x.classList.toggle('on', x===ch)); });
   syncNc();

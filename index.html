@@ -1246,9 +1246,9 @@ function pageAdminCar(cid){
       <label for="aeDriver">السواق</label>
       <select id="aeDriver"><option value="">بدون سواق دلوقتي</option>${store.drivers.map(d=>`<option value="${esc(d.id)}" ${d.id===c.driverId?'selected':''}>${esc(d.name)} — ${esc(d.phone)}</option>`).join('')}</select>
       <div class="two-col"><div><label for="aeSeats">عدد الكراسي</label><input id="aeSeats" type="tel" inputmode="numeric" value="${c.seats||''}"></div>
-      <div><label for="aeGo">سعر الذهاب</label><input id="aeGo" type="tel" inputmode="numeric" value="${(c.prices&&c.prices.go)||''}"></div></div>
-      <div class="two-col"><div><label for="aeBack">سعر العودة</label><input id="aeBack" type="tel" inputmode="numeric" value="${(c.prices&&c.prices.back)||''}"></div>
-      <div><label for="aeRound">سعر ذهاب وعودة</label><input id="aeRound" type="tel" inputmode="numeric" value="${(c.prices&&c.prices.round)||''}"></div></div>
+      <div ${tripsOf(c).includes('go')?'':'style="display:none"'}><label for="aeGo">سعر الذهاب</label><input id="aeGo" type="tel" inputmode="numeric" value="${(c.prices&&c.prices.go)||''}"></div></div>
+      <div class="two-col"><div ${tripsOf(c).includes('back')?'':'style="display:none"'}><label for="aeBack">سعر العودة</label><input id="aeBack" type="tel" inputmode="numeric" value="${(c.prices&&c.prices.back)||''}"></div>
+      <div ${tripsOf(c).includes('round')?'':'style="display:none"'}><label for="aeRound">سعر ذهاب وعودة</label><input id="aeRound" type="tel" inputmode="numeric" value="${(c.prices&&c.prices.round)||''}"></div></div>
       <div class="actions"><button class="btn" id="aeSave">${I.check} احفظ التعديل</button></div>
     </div>
     <div class="card">
@@ -1270,7 +1270,7 @@ function pageAdminCar(cid){
     const seats=parseInt(g('aeSeats'),10), pgo=parseInt(g('aeGo'),10), pback=parseInt(g('aeBack'),10), pround=parseInt(g('aeRound'),10);
     let ok=true; const mark=(id,bad)=>{ document.getElementById(id).classList.toggle('err',bad); if(bad) ok=false; };
     mark('aeName', name.length<2); mark('aeTime', !time); mark('aeConf', !conf); mark('aeDate', !date);
-    mark('aeSeats', !(seats>0) || seats<carStats(c).booked); mark('aeGo', !(pgo>0)); mark('aeBack', !(pback>0)); mark('aeRound', !(pround>0));
+    mark('aeSeats', !(seats>0) || seats<carStats(c).booked); const et=tripsOf(c); mark('aeGo', et.includes('go') && !(pgo>0)); mark('aeBack', et.includes('back') && !(pback>0)); mark('aeRound', et.includes('round') && !(pround>0));
     if(!ok){ toast('راجع الخانات الحمرا (الكراسي مينفعش تقل عن الحاجزين)'); return; }
     let pointId=c.pointId, pointName=c.pointName||'';
     if(name!==c.desc){
@@ -1279,7 +1279,7 @@ function pageAdminCar(cid){
       else { const ex=store.cars.find(x=>x.pointName===name); if(ex){ pointId=ex.pointId; pointName=ex.pointName; } else { pointId='X'+Date.now().toString(36).toUpperCase(); pointName=name; } }
     }
     const d = store.drivers.find(x=>x.id===drv) || {};
-    store.cars = store.cars.map(x=>x.id===cid?{...x, desc:name, pointId, pointName, seats, departAt:fmtTime(time), confirmBy:fmtTime(conf), dateISO:date, driverId:drv, driverName:d.name||'', prices:{go:pgo,back:pback,round:pround}}:x);
+    store.cars = store.cars.map(x=>x.id===cid?{...x, desc:name, pointId, pointName, seats, departAt:fmtTime(time), confirmBy:fmtTime(conf), dateISO:date, driverId:drv, driverName:d.name||'', prices:{go:pgo>0?pgo:((c.prices&&c.prices.go)||0),back:pback>0?pback:((c.prices&&c.prices.back)||0),round:pround>0?pround:((c.prices&&c.prices.round)||0)}}:x);
     if(drv!==(c.driverId||'')) store.bookings = store.bookings.map(b=>b.carId===cid?{...b, driverUid:drv}:b);
     pageAdminCar(cid); toast('اتحفظ التعديل');
   };
@@ -1580,7 +1580,9 @@ function pageNewCar(){
     </div>
     <div class="cta-bar"><div class="cta-inner"><button class="btn" id="ncSave">${I.plus} ضيف العربية</button></div></div>`;
   let ncTrip = 'all';
-  app.querySelectorAll('#ncTrip .chip').forEach(ch=>ch.onclick=()=>{ ncTrip = ch.dataset.trip; app.querySelectorAll('#ncTrip .chip').forEach(x=>x.classList.toggle('on', x===ch)); });
+  const syncNc = ()=>{ [['go','ncGo'],['back','ncBack'],['round','ncRound']].forEach(([t,id])=>{ const el=document.getElementById(id); el.parentElement.style.display = tripsOf({tripMode:ncTrip}).includes(t) ? '' : 'none'; el.classList.remove('err'); }); };
+  app.querySelectorAll('#ncTrip .chip').forEach(ch=>ch.onclick=()=>{ ncTrip = ch.dataset.trip; syncNc(); app.querySelectorAll('#ncTrip .chip').forEach(x=>x.classList.toggle('on', x===ch)); });
+  syncNc();
   let ncPay = 'later';
   app.querySelectorAll('#ncPay .chip').forEach(ch=>ch.onclick=()=>{ ncPay = ch.dataset.pay; app.querySelectorAll('#ncPay .chip').forEach(x=>x.classList.toggle('on', x===ch)); });
   document.getElementById('ncSave').onclick = async ()=>{
@@ -1589,7 +1591,7 @@ function pageNewCar(){
     const seats=parseInt(g('ncSeats'),10), pgo=parseInt(g('ncGo'),10), pback=parseInt(g('ncBack'),10), pround=parseInt(g('ncRound'),10);
     let ok=true; const mark=(id,bad)=>{ document.getElementById(id).classList.toggle('err',bad); if(bad) ok=false; };
     mark('ncName', name.length<2); mark('ncTime', !time); mark('ncConf', !conf); mark('ncDate', !date); 
-    mark('ncSeats', !(seats>0)); mark('ncGo', !(pgo>0)); mark('ncBack', !(pback>0)); mark('ncRound', !(pround>0));
+    const nt=tripsOf({tripMode:ncTrip}); mark('ncSeats', !(seats>0)); mark('ncGo', nt.includes('go') && !(pgo>0)); mark('ncBack', nt.includes('back') && !(pback>0)); mark('ncRound', nt.includes('round') && !(pround>0));
     if(!ok){ toast('كمّل الخانات الحمرا الأول'); const bad=document.querySelector('.err'); if(bad) bad.scrollIntoView({behavior:'smooth',block:'center'}); return; }
     const known = POINTS.find(p=>p.name===name);
     let pointId, pointName='';
@@ -1598,7 +1600,7 @@ function pageNewCar(){
     let photo = await readCarPhoto(document.getElementById('ncPhoto').files[0]);
     if(!photo && pointId==='gamalia') photo = JAMALIYA_PHOTO;
     const d = store.drivers.find(x=>x.id===drv) || {};
-    store.cars = store.cars.concat([{id:'C'+Date.now().toString(36).toUpperCase(), driverId:drv, driverName:d.name||'', pointId, pointName, desc:name, seats, departAt:fmtTime(time), dateISO:date, confirmBy:fmtTime(conf), payMode:ncPay, tripMode:ncTrip, prices:{go:pgo,back:pback,round:pround}, photo, createdAt:Date.now()}]);
+    store.cars = store.cars.concat([{id:'C'+Date.now().toString(36).toUpperCase(), driverId:drv, driverName:d.name||'', pointId, pointName, desc:name, seats, departAt:fmtTime(time), dateISO:date, confirmBy:fmtTime(conf), payMode:ncPay, tripMode:ncTrip, prices:{go:pgo>0?pgo:0,back:pback>0?pback:0,round:pround>0?pround:0}, photo, createdAt:Date.now()}]);
     toast('اتضافت العربية'); location.hash='#/admin';
   };
 }

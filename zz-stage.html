@@ -426,8 +426,8 @@ function pagePoints(){
           <div class="cc-meta">${I.pin} ${p?esc(p.name):''}${carDate(c)?` · ${carDate(c)}`:''}${c.departAt?` · ${esc(c.departAt)}`:''}</div>
           ${d?`<div class="cc-meta">${avatar(d.phone,d.name,18)}${esc(d.name)}${vbadge()}</div>`:''}
           <div class="cc-stats"><span>${st.booked}/${c.seats} حاجزين</span><span>${st.paid} دفع متأكد</span></div><div class="cc-stats"><span>${c.payMode==="now"?"ادفع على طول":"احجز وبعدين ادفع"}</span><span>تأكيد قبل ${esc(c.confirmBy)}</span></div>
-          <div class="cc-foot">${full?`<span class="cc-full">خلصت — كامل العدد</span>`:`<span class="cc-left">${left} كرسي فاضل</span>`}<span class="chev">${I.chev}</span></div>
-          ${full?'':`<button class="btn" style="margin-top:10px" onclick="event.stopPropagation();location.hash='#/form/${c.pointId}/${c.id}'">احجز كرسي</button>`}
+          <div class="cc-foot">${full?`<span class="cc-full">خلصت — كامل العدد</span>`:bookClosed(c)?`<span class="cc-full">الحجز اتقفل</span>`:`<span class="cc-left">${left} كرسي فاضل</span>`}<span class="chev">${I.chev}</span></div>
+          ${(full||bookClosed(c))?'':`<button class="btn" style="margin-top:10px" onclick="event.stopPropagation();location.hash='#/form/${c.pointId}/${c.id}'">احجز كرسي</button>`}
         </div>
       </div>`;
     }).join('')}</div>`}
@@ -451,6 +451,10 @@ const pickCar = pid => store.cars.filter(c=>c.pointId===pid && seatsLeft(c)>0).s
 const carPrice = (c,type) => { const v = c && c.prices && Number(c.prices[type]); return v>0 ? v : TYPES[type].price; };
 const tomorrowISO = () => { const d=new Date(); d.setDate(d.getDate()+1); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
 const carDate = c => c.dateISO ? fmtDate(c.dateISO) : '';
+const tripsOf = c => c.tripMode==='go' ? ['go'] : c.tripMode==='back' ? ['back'] : ['go','back','round'];
+const clockMs = (c,txt) => { if(!c.dateISO) return null; const m=String(txt||'').match(/(\d+):(\d+)\s*(\S)/); if(!m) return null; let h=+m[1]%12; if(m[3]==='م') h+=12; const d=new Date(c.dateISO+'T00:00:00'); d.setHours(h,+m[2],0,0); return d.getTime(); };
+const bookClosed = c => { const t=clockMs(c,c.confirmBy); return t!==null && Date.now()>=t; };
+const liveWindow = c => { const t=clockMs(c,c.departAt||c.confirmBy); if(t===null) return false; const n=Date.now(); return n>=t-3600000 && n<=t+3*3600000; };
 const carStats = c => seatCounts(c);
 const carLink = id => location.href.split('#')[0] + '#/car/' + id;
 async function copyText(t){
@@ -533,20 +537,24 @@ function pageForm(pid, cid){
       <div class="empty">${I.car}<br>مفيش عربيات فاضلة من ${esc(p.name)} دلوقتي.<br>جرب نقطة تانية أو اسأل الإدارة.</div>`;
     return;
   }
-  let curType = 'go';
+  if(bookClosed(c)){
+    app.innerHTML = `<button class="back" onclick="location.hash='#/'">${I.chev} كل النقط</button><div class="empty">${I.clock}<br>الحجز على العربية دي اتقفل (آخر معاد ${esc(c.confirmBy)}).<br>اختار عربية تانية من الرئيسية.</div>`;
+    return;
+  }
+  let curType = tripsOf(c)[0];
   const today = new Date();
   const iso = today.getFullYear() + '-' + String(today.getMonth()+1).padStart(2,'0') + '-' + String(today.getDate()).padStart(2,'0');
   const opts = store.cars.filter(x=>x.pointId===pid && (seatsLeft(x)>0 || x.id===c.id)).sort((x,y)=>String(x.dateISO||'9999').localeCompare(String(y.dateISO||'9999')) || (x.createdAt||0)-(y.createdAt||0));
   const routeFor = tid => tid==='go' ? p.name + ' ← شبين الكوم' : tid==='back' ? 'شبين الكوم ← ' + p.name : p.name + ' ⇄ شبين الكوم';
   app.innerHTML = `
     <button class="back" onclick="location.hash='#/'">${I.chev} كل النقط</button>
-    <h2 class="title">مسج الحجز</h2>
+    <h2 class="title">احجز كرسي</h2>
     <p class="sub">${esc(c.desc)} — تأكيد الحجز قبل ${esc(c.confirmBy)}${c.dateISO?' — '+carDate(c):''}</p>
     ${c.photo?`<img src="${c.photo}" alt="" style="width:100%;max-height:180px;object-fit:cover;border-radius:14px;margin-bottom:12px">`:''}
     <label style="margin-top:0">اختار الميعاد</label>
     <div class="chip-row" id="carChips" style="flex-wrap:wrap">${opts.map(o=>`<button class="chip ${o.id===c.id?'on':''}" onclick="location.hash='#/form/${pid}/${o.id}'">${esc(carDate(o)||'')}${carDate(o)?' · ':''}${esc(o.confirmBy)}</button>`).join('')}</div>
     <div class="chip-row" id="typeChips">
-      ${Object.entries(TYPES).map(([id,t])=>`<button class="chip ${id==='go'?'on':''}" data-type="${id}">${t.name} — ${carPrice(c,id)} ج</button>`).join('')}
+      ${Object.entries(TYPES).filter(([id])=>tripsOf(c).includes(id)).map(([id,t])=>`<button class="chip ${id===curType?'on':''}" data-type="${id}">${t.name} — ${carPrice(c,id)} ج</button>`).join('')}
     </div>
     <div class="card">
       <div class="kv"><span class="k">الاسم</span><span class="v">${esc(me.name)}</span></div>
@@ -566,10 +574,11 @@ function pageForm(pid, cid){
       </div>
     </div>
     <div class="cta-bar"><div class="cta-inner">
-      <button class="btn" id="nextBtn">شوف مسج الحجز</button>
+      <button class="btn" id="nextBtn">تأكيد الحجز</button>
     </div></div>
   `;
   document.getElementById('nextBtn').onclick = ()=>{
+    if(bookClosed(c)){ toast('الحجز على العربية دي اتقفل'); return; }
     const dateISO = document.getElementById('fDate').value || iso;
     const start = document.getElementById('fStart').value;
     const end = document.getElementById('fEnd').value;
@@ -1202,6 +1211,14 @@ function pageAdminCar(cid){
     <h2 class="title">${esc(c.desc)}</h2>
     <p class="sub">${p?p.name:''}${c.dateISO?' — '+carDate(c):''} — تأكيد قبل ${esc(c.confirmBy)}<br>حاجزين ${st.booked} · دافعين ${st.paid} من ${c.seats}</p>
     <div class="card">
+      <h3 style="font-size:15px;font-weight:800">نوع الرحلة للعربية دي</h3>
+      <div class="chip-row">
+        <button class="chip ${(c.tripMode||'all')==='all'?'on':''}" data-ctm="all">ذهاب وعودة (الكل)</button>
+        <button class="chip ${c.tripMode==='go'?'on':''}" data-ctm="go">ذهاب بس</button>
+        <button class="chip ${c.tripMode==='back'?'on':''}" data-ctm="back">عودة بس</button>
+      </div>
+    </div>
+    <div class="card">
       <h3 style="font-size:15px;font-weight:800">طريقة الدفع للعربية دي</h3>
       <div class="chip-row">
         <button class="chip ${c.payMode!=='now'?'on':''}" data-cpm="later">احجز وبعدين ادفع</button>
@@ -1262,6 +1279,7 @@ function pageAdminCar(cid){
   };
   const inp = document.getElementById('acSearch');
   inp.oninput = ()=>{ acQ = inp.value; const pos = inp.selectionStart; pageAdminCar(cid); const n=document.getElementById('acSearch'); n.focus(); n.setSelectionRange(pos,pos); };
+  app.querySelectorAll('[data-ctm]').forEach(b=>b.onclick=()=>{ store.cars = store.cars.map(x=>x.id===cid?{...x, tripMode:b.dataset.ctm}:x); pageAdminCar(cid); toast('اتحفظ نوع الرحلة'); });
   app.querySelectorAll('[data-cpm]').forEach(b=>b.onclick=()=>{ store.cars = store.cars.map(x=>x.id===cid?{...x, payMode:b.dataset.cpm}:x); pageAdminCar(cid); toast('اتحفظت طريقة الدفع'); });
   document.getElementById('acPhotoSave').onclick = async ()=>{
     const photo = await readCarPhoto(document.getElementById('acPhoto').files[0]);
@@ -1356,8 +1374,9 @@ function liveOn(c){
   if(!AUTH_ON){ toast('مشاركة المكان بتشتغل بعد ربط قاعدة البيانات'); return; }
   if(!navigator.geolocation){ toast('الجهاز مش بيدعم تحديد الموقع'); return; }
   if(liveW[c.id]!=null) return;
+  if(!liveWindow(c)){ toast('مشاركة الموقع بتتفتح قبل معاد العربية بساعة'); return; }
   let last = 0;
-  liveW[c.id] = navigator.geolocation.watchPosition(pos=>{
+  liveW[c.id] = navigator.geolocation.watchPosition(pos=>{ if(!liveWindow(c)){ liveOff(c); return; }
     const now = Date.now(); if(now-last < 8000) return; last = now;
     const riders = [...new Set(store.bookings.filter(b=>b.carId===c.id && b.status!=='cancelled' && b.status!=='rejected' && b.ownerUid).map(b=>b.ownerUid))];
     fdb.collection('ar_live').doc(c.id).set({driverUid:authUser.uid, riders, lat:+pos.coords.latitude.toFixed(5), lng:+pos.coords.longitude.toFixed(5), acc:Math.round(pos.coords.accuracy||0), ts:now}).catch(fsErr);
@@ -1373,7 +1392,7 @@ let driverPageId = '';
 /* كارت مكان العربية عند الراكب: بيظهر في يوم العربية بس وللمحجوزين عليها */
 function liveCard(b){
   if(!AUTH_ON) return '';
-  const c = store.cars.find(x=>x.id===b.carId); if(!c || c.dateISO!==todayISO()) return '';
+  const c = store.cars.find(x=>x.id===b.carId); if(!c || !liveWindow(c)) return '';
   if(b.status==='cancelled' || b.status==='rejected') return '';
   const l = liveFresh(c);
   if(!l) return `<div class="note" style="margin-top:10px">${I.pin} مكان العربية: السواق لسه مبدأش يشارك موقعه. هيظهر هنا لما يبدأ.</div>`;
@@ -1530,6 +1549,12 @@ function pageNewCar(){
         <button class="chip on" data-pay="later">احجز وبعدين ادفع</button>
         <button class="chip" data-pay="now">ادفع على طول</button>
       </div>
+      <label>نوع الرحلة</label>
+      <div class="chip-row" id="ncTrip">
+        <button class="chip on" data-trip="all">ذهاب وعودة (الكل)</button>
+        <button class="chip" data-trip="go">ذهاب بس</button>
+        <button class="chip" data-trip="back">عودة بس</button>
+      </div>
       <label for="ncDriver">السواق</label>
       <select id="ncDriver">${drivers.length ? drivers.map(d=>`<option value="${esc(d.id)}">${esc(d.name)} — ${esc(d.phone)}</option>`).join('') : '<option value="">مفيش سواق دلوقتي — تعيّنه بعدين</option>'}</select>
       <div class="two-col">
@@ -1541,6 +1566,8 @@ function pageNewCar(){
       <div style="display:flex;align-items:center;gap:10px;margin-top:12px"><span class="sub" style="margin:0">صورة العربية (اختياري)</span>${upSq('ncPhoto')}</div>
     </div>
     <div class="cta-bar"><div class="cta-inner"><button class="btn" id="ncSave">${I.plus} ضيف العربية</button></div></div>`;
+  let ncTrip = 'all';
+  app.querySelectorAll('#ncTrip .chip').forEach(ch=>ch.onclick=()=>{ ncTrip = ch.dataset.trip; app.querySelectorAll('#ncTrip .chip').forEach(x=>x.classList.toggle('on', x===ch)); });
   let ncPay = 'later';
   app.querySelectorAll('#ncPay .chip').forEach(ch=>ch.onclick=()=>{ ncPay = ch.dataset.pay; app.querySelectorAll('#ncPay .chip').forEach(x=>x.classList.toggle('on', x===ch)); });
   document.getElementById('ncSave').onclick = async ()=>{
@@ -1558,7 +1585,7 @@ function pageNewCar(){
     let photo = await readCarPhoto(document.getElementById('ncPhoto').files[0]);
     if(!photo && pointId==='gamalia') photo = JAMALIYA_PHOTO;
     const d = store.drivers.find(x=>x.id===drv) || {};
-    store.cars = store.cars.concat([{id:'C'+Date.now().toString(36).toUpperCase(), driverId:drv, driverName:d.name||'', pointId, pointName, desc:name, seats, departAt:fmtTime(time), dateISO:date, confirmBy:fmtTime(conf), payMode:ncPay, prices:{go:pgo,back:pback,round:pround}, photo, createdAt:Date.now()}]);
+    store.cars = store.cars.concat([{id:'C'+Date.now().toString(36).toUpperCase(), driverId:drv, driverName:d.name||'', pointId, pointName, desc:name, seats, departAt:fmtTime(time), dateISO:date, confirmBy:fmtTime(conf), payMode:ncPay, tripMode:ncTrip, prices:{go:pgo,back:pback,round:pround}, photo, createdAt:Date.now()}]);
     toast('اتضافت العربية'); location.hash='#/admin';
   };
 }

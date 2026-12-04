@@ -1091,6 +1091,7 @@ function pageAdmin(){
           <div class="pmenu" id="pm-${esc(u.phone)}" hidden>${isD ? `<button data-unmk="${esc(u.phone)}">إلغاء السواق</button>` : `<button data-mk="${esc(u.phone)}">تعيينه سواق</button>`}<button data-deluser="${esc(u.phone)}">امسح المستخدم</button></div></div>`;
       }).join('')}
     </div>
+    ${(()=>{const nd=cars.filter(c=>!drivers.some(d=>d.id===c.driverId)); return nd.length?`<h3 style="font-size:15px;font-weight:800;margin:6px 0 10px">عربيات من غير سواق (${nd.length})</h3>`+nd.map(c=>{const p=findPoint(c.pointId);return `<div class="card booking-card"><div class="kv"><span class="k">${I.car} ${esc(c.desc)}</span><span class="v">${p?p.name:''} — ${c.seats} كراسي — ${esc(c.confirmBy)}</span></div><div class="actions" style="margin:0 0 8px"><button class="btn ghost" data-copylink="${c.id}">${I.copy} انسخ لينك العربية</button><button class="btn" onclick="location.hash='#/acar/${c.id}'">${I.user} الركاب (${carStats(c).booked})</button></div></div>`}).join(''):''})()}
     <h3 style="font-size:15px;font-weight:800;margin:6px 0 10px">السواقين (${drivers.length})</h3>
     ${drivers.length===0 ? `<div class="empty">${I.steer}<br>لسه مفيش سواقين.</div>` : ''}
     ${drivers.map(d=>{
@@ -1171,6 +1172,7 @@ async function adminCreateAccount(acc){
 }
 
 let acQ = '';
+function to24(t){ const m=String(t||'').match(/(\d+):(\d+)\s*(\S)/); if(!m) return ''; let h=+m[1]; const pm=m[3]==='م'; if(pm&&h<12) h+=12; if(!pm&&h===12) h=0; return String(h).padStart(2,'0')+':'+m[2]; }
 const stLabel = {draft:'حاجز (لسه مدفعش)', review:'قيد المراجعة', confirmed:'دفع متأكد'};
 function pageAdminCar(cid){
   if(AUTH_ON){ if(!authReady) return authWait(); if(!isAdminUser()){ location.hash='#/'; return; } }
@@ -1199,6 +1201,20 @@ function pageAdminCar(cid){
       <div style="margin-top:8px">${upSq('acPhoto')}</div>
       <div class="actions"><button class="btn" id="acPhotoSave">${I.check} احفظ الصورة</button>${c.photo?'<button class="linkbtn" id="acPhotoDel">امسح الصورة</button>':''}</div>
     </div>
+    <div class="card" id="aeCard">
+      <h3 style="font-size:15px;font-weight:800">تعديل العربية</h3>
+      <label for="aeName" style="margin-top:8px">اسم العربية — من فين طالعة</label><input id="aeName" type="text" value="${esc(c.desc)}">
+      <div class="two-col"><div><label for="aeTime">ميعاد العربية</label><input id="aeTime" type="time" value="${to24(c.departAt)}"></div>
+      <div><label for="aeConf">آخر معاد لتأكيد الحجز</label><input id="aeConf" type="time" value="${to24(c.confirmBy)}"></div></div>
+      <label for="aeDate">التاريخ</label><input id="aeDate" type="date" value="${esc(c.dateISO||'')}">
+      <label for="aeDriver">السواق</label>
+      <select id="aeDriver"><option value="">بدون سواق دلوقتي</option>${store.drivers.map(d=>`<option value="${esc(d.id)}" ${d.id===c.driverId?'selected':''}>${esc(d.name)} — ${esc(d.phone)}</option>`).join('')}</select>
+      <div class="two-col"><div><label for="aeSeats">عدد الكراسي</label><input id="aeSeats" type="tel" inputmode="numeric" value="${c.seats||''}"></div>
+      <div><label for="aeGo">سعر الذهاب</label><input id="aeGo" type="tel" inputmode="numeric" value="${(c.prices&&c.prices.go)||''}"></div></div>
+      <div class="two-col"><div><label for="aeBack">سعر العودة</label><input id="aeBack" type="tel" inputmode="numeric" value="${(c.prices&&c.prices.back)||''}"></div>
+      <div><label for="aeRound">سعر ذهاب وعودة</label><input id="aeRound" type="tel" inputmode="numeric" value="${(c.prices&&c.prices.round)||''}"></div></div>
+      <div class="actions"><button class="btn" id="aeSave">${I.check} احفظ التعديل</button></div>
+    </div>
     <div class="card">
       <h3 style="font-size:15px;font-weight:800">ضيف راكب يدوي</h3>
       <input id="acSearch" type="text" placeholder="ابحث بالاسم أو الرقم" value="${esc(acQ)}" style="margin-top:8px">
@@ -1212,6 +1228,25 @@ function pageAdminCar(cid){
       ${b.shot?`<img src="${b.shot}" alt="" data-zoom style="width:100%;max-height:300px;object-fit:contain;background:#f1f2f6;border-radius:12px;margin-top:8px">`:''}
       <div class="actions">${b.status==='review'?`<button class="btn" data-acok="${b.id}">${I.check} تأكيد الدفع</button><button class="btn ghost" data-acno="${b.id}">رفض</button>`:''}${b.status==='draft'?`<button class="btn ghost" data-acok="${b.id}">اتدفع (تأكيد يدوي)</button>`:''}<button class="btn ghost" data-acdel="${b.id}">شيل من العربية</button></div></div>`).join('')}
   `;
+  document.getElementById('aeSave').onclick = ()=>{
+    const g = id=>document.getElementById(id).value.trim();
+    const name=g('aeName'), time=g('aeTime'), conf=g('aeConf'), date=g('aeDate'), drv=g('aeDriver');
+    const seats=parseInt(g('aeSeats'),10), pgo=parseInt(g('aeGo'),10), pback=parseInt(g('aeBack'),10), pround=parseInt(g('aeRound'),10);
+    let ok=true; const mark=(id,bad)=>{ document.getElementById(id).classList.toggle('err',bad); if(bad) ok=false; };
+    mark('aeName', name.length<2); mark('aeTime', !time); mark('aeConf', !conf); mark('aeDate', !date);
+    mark('aeSeats', !(seats>0) || seats<carStats(c).booked); mark('aeGo', !(pgo>0)); mark('aeBack', !(pback>0)); mark('aeRound', !(pround>0));
+    if(!ok){ toast('راجع الخانات الحمرا (الكراسي مينفعش تقل عن الحاجزين)'); return; }
+    let pointId=c.pointId, pointName=c.pointName||'';
+    if(name!==c.desc){
+      const known = POINTS.find(p=>p.name===name);
+      if(known){ pointId=known.id; pointName=''; }
+      else { const ex=store.cars.find(x=>x.pointName===name); if(ex){ pointId=ex.pointId; pointName=ex.pointName; } else { pointId='X'+Date.now().toString(36).toUpperCase(); pointName=name; } }
+    }
+    const d = store.drivers.find(x=>x.id===drv) || {};
+    store.cars = store.cars.map(x=>x.id===cid?{...x, desc:name, pointId, pointName, seats, departAt:fmtTime(time), confirmBy:fmtTime(conf), dateISO:date, driverId:drv, driverName:d.name||'', prices:{go:pgo,back:pback,round:pround}}:x);
+    if(drv!==(c.driverId||'')) store.bookings = store.bookings.map(b=>b.carId===cid?{...b, driverUid:drv}:b);
+    pageAdminCar(cid); toast('اتحفظ التعديل');
+  };
   const inp = document.getElementById('acSearch');
   inp.oninput = ()=>{ acQ = inp.value; const pos = inp.selectionStart; pageAdminCar(cid); const n=document.getElementById('acSearch'); n.focus(); n.setSelectionRange(pos,pos); };
   app.querySelectorAll('[data-cpm]').forEach(b=>b.onclick=()=>{ store.cars = store.cars.map(x=>x.id===cid?{...x, payMode:b.dataset.cpm}:x); pageAdminCar(cid); toast('اتحفظت طريقة الدفع'); });
@@ -1483,7 +1518,7 @@ function pageNewCar(){
         <button class="chip" data-pay="now">ادفع على طول</button>
       </div>
       <label for="ncDriver">السواق</label>
-      <select id="ncDriver">${drivers.length ? drivers.map(d=>`<option value="${esc(d.id)}">${esc(d.name)} — ${esc(d.phone)}</option>`).join('') : '<option value="">مفيش سواقين لسه — عيّن سواق الأول</option>'}</select>
+      <select id="ncDriver">${drivers.length ? drivers.map(d=>`<option value="${esc(d.id)}">${esc(d.name)} — ${esc(d.phone)}</option>`).join('') : '<option value="">مفيش سواق دلوقتي — تعيّنه بعدين</option>'}</select>
       <div class="two-col">
         <div><label for="ncSeats">عدد الكراسي</label><input id="ncSeats" type="tel" inputmode="numeric" placeholder="15"></div>
         <div><label for="ncGo">سعر الذهاب</label><input id="ncGo" type="tel" inputmode="numeric" placeholder="جنيه"></div>
@@ -1500,9 +1535,9 @@ function pageNewCar(){
     const name=g('ncName'), time=g('ncTime'), conf=g('ncConf'), date=g('ncDate'), drv=g('ncDriver');
     const seats=parseInt(g('ncSeats'),10), pgo=parseInt(g('ncGo'),10), pback=parseInt(g('ncBack'),10), pround=parseInt(g('ncRound'),10);
     let ok=true; const mark=(id,bad)=>{ document.getElementById(id).classList.toggle('err',bad); if(bad) ok=false; };
-    mark('ncName', name.length<2); mark('ncTime', !time); mark('ncConf', !conf); mark('ncDate', !date); mark('ncDriver', !drv);
+    mark('ncName', name.length<2); mark('ncTime', !time); mark('ncConf', !conf); mark('ncDate', !date); 
     mark('ncSeats', !(seats>0)); mark('ncGo', !(pgo>0)); mark('ncBack', !(pback>0)); mark('ncRound', !(pround>0));
-    if(!ok) return;
+    if(!ok){ toast('كمّل الخانات الحمرا الأول'); const bad=document.querySelector('.err'); if(bad) bad.scrollIntoView({behavior:'smooth',block:'center'}); return; }
     const known = POINTS.find(p=>p.name===name);
     let pointId, pointName='';
     if(known) pointId=known.id;

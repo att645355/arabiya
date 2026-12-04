@@ -425,7 +425,7 @@ function pagePoints(){
           <h4>${esc(c.desc)}</h4>
           <div class="cc-meta">${I.pin} ${p?esc(p.name):''}${carDate(c)?` · ${carDate(c)}`:''}${c.departAt?` · ${esc(c.departAt)}`:''}</div>
           ${d?`<div class="cc-meta">${avatar(d.phone,d.name,18)}${esc(d.name)}${vbadge()}</div>`:''}
-          <div class="cc-stats"><span>${st.booked}/${c.seats} حاجزين</span><span>${st.paid} دفع متأكد</span></div>
+          <div class="cc-stats"><span>${st.booked}/${c.seats} حاجزين</span><span>${st.paid} دفع متأكد</span></div><div class="cc-stats"><span>${c.payMode==="now"?"ادفع على طول":"احجز وبعدين ادفع"}</span><span>تأكيد قبل ${esc(c.confirmBy)}</span></div>
           <div class="cc-foot">${full?`<span class="cc-full">خلصت — كامل العدد</span>`:`<span class="cc-left">${left} كرسي فاضل</span>`}<span class="chev">${I.chev}</span></div>
         </div>
       </div>`;
@@ -476,7 +476,7 @@ function pageCar(cid){
         ${d?`<div class="meta" style="font-size:12.5px;color:var(--muted)">${avatar(d.phone,d.name,20)}${esc(d.name)}${vbadge()}</div>`:''}</div>
       </div>
       <div class="kv" style="margin-top:10px"><span class="k">\u0646\u0642\u0637\u0629 \u0627\u0644\u0627\u0646\u0637\u0644\u0627\u0642</span><span class="v">${p?p.name:''}</span></div>
-      ${c.departAt?`<div class="kv"><span class="k">\u0645\u064a\u0639\u0627\u062f \u0627\u0644\u0639\u0631\u0628\u064a\u0629</span><span class="v">${esc(c.departAt)}</span></div>`:''}<div class="kv"><span class="k">\u062a\u0623\u0643\u064a\u062f \u0627\u0644\u062d\u062c\u0632 \u0642\u0628\u0644</span><span class="v">${esc(c.confirmBy)}</span></div>
+      ${c.departAt?`<div class="kv"><span class="k">\u0645\u064a\u0639\u0627\u062f \u0627\u0644\u0639\u0631\u0628\u064a\u0629</span><span class="v">${esc(c.departAt)}</span></div>`:''}<div class="kv"><span class="k">\u062a\u0623\u0643\u064a\u062f \u0627\u0644\u062d\u062c\u0632 \u0642\u0628\u0644</span><span class="v">${esc(c.confirmBy)}</span></div><div class="kv"><span class="k">طريقة الدفع</span><span class="v" style="font-weight:800;color:#1d4ed8">${c.payMode==="now"?"ادفع على طول":"احجز وبعدين ادفع"}</span></div><p class="sub" style="margin:8px 0 0">${c.payMode==="now"?"بتحجز وتحوّل فودافون كاش وتبعت صورة التحويل في نفس الخطوة، والحجز بيتأكد بعد مراجعة الإدارة.":"بتحجز كرسيك الأول، وتدفع فودافون كاش قبل آخر معاد التأكيد عشان الحجز يتأكد."}</p>
       ${c.dateISO?`<div class="kv"><span class="k">التاريخ</span><span class="v">${carDate(c)}</span></div>`:''}
       <div class="kv"><span class="k">حاجزين</span><span class="v">${carStats(c).booked} من ${c.seats}</span></div>
       <div class="kv"><span class="k">دفعهم اتأكد</span><span class="v">${carStats(c).paid} من ${c.seats}</span></div>
@@ -1058,13 +1058,13 @@ function pageAdmin(){
   if(AUTH_ON){ if(!authReady) return authWait(); if(!isAdminUser()){ location.hash='#/'; return; } }
   const drivers = store.drivers, cars = store.cars, mode = store.settings.payMode==='now' ? 'now' : 'later';
   const q = adminQ.trim();
-  const found = q ? store.users.filter(u=>u.name.includes(q)||u.phone.includes(q)) : [];
+  const found = q ? store.users.filter(u=>(u.name||'').includes(q)||(u.phone||'').includes(q)||(u.email||'').toLowerCase().includes(q.toLowerCase())) : store.users.slice().sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
   app.innerHTML = `
     <button class="back" onclick="location.hash='#/'">${I.chev} الرئيسية</button>
     <h2 class="title">لوحة التحكم</h2>
     <button class="btn" onclick="location.hash='#/newcar'" style="margin-bottom:12px">${I.plus} ضيف عربية</button>
-    ${(()=>{const q=store.bookings.filter(b=>b.status==='review');return `<div class="card"><h3 style="font-size:15px;font-weight:800">طلبات الدفع قيد المراجعة (${q.length})</h3>${q.length===0?'<div class="empty" style="padding:14px 0">مفيش تحويلات مستنية مراجعة.</div>':q.map(b=>{const p=findPoint(b.pointId),c=store.cars.find(x=>x.id===b.carId);return `<div class="booking-card" style="border-top:1px solid #e6e8ee;padding-top:10px;margin-top:10px"><h4>${avatar(b.phone,b.name,30)}${esc(b.name)} — ${esc(b.phone)}</h4><div class="bm"><span>${I.pin} ${p?p.name:''}</span><span>${I.car} ${c?esc(c.desc):''}</span><span>${I.wallet} ${b.price} جنيه</span><span>${I.clock} ${esc(b.dateText)}</span>${b.senderPhone?`<span>حوّل من <b dir="ltr" style="display:inline-block">${esc(b.senderPhone)}</b></span>`:''}${b.ref?`<span>رقم العملية ${esc(b.ref)}</span>`:''}</div>${b.shot?`<img src="${b.shot}" alt="" data-zoom style="width:100%;max-height:300px;object-fit:contain;background:#f1f2f6;border-radius:12px;margin-top:8px">`:''}<div class="actions"><button class="btn" data-ok="${b.id}">${I.check} تأكيد الدفع</button><button class="btn ghost" data-no="${b.id}">رفض</button></div></div>`}).join('')}</div>`})()}
-    <div class="card">
+    ${(()=>{const all=store.bookings.filter(b=>b.status==='review'); const pq=payQ.trim().toLowerCase(); const q=pq?all.filter(b=>[b.name,b.phone,b.senderPhone,b.ref].some(v=>String(v||'').toLowerCase().includes(pq))):all;return `<div class="card"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><h3 style="font-size:15px;font-weight:800;margin:0">طلبات الدفع قيد المراجعة (${all.length})</h3><button class="dots" id="payBtn" aria-label="بحث"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></button></div><input id="payQ" type="text" ${(pq||paySearchOn)?'':'hidden'} placeholder="ابحث بالاسم أو الرقم أو رقم العملية" value="${esc(payQ)}" style="margin-top:8px">${q.length===0?'<div class="empty" style="padding:14px 0">'+(pq?'مفيش نتيجة.':'مفيش تحويلات مستنية مراجعة.')+'</div>':'<div style="max-height:420px;overflow-y:auto">'+q.map(b=>{const p=findPoint(b.pointId),c=store.cars.find(x=>x.id===b.carId);return `<div class="booking-card" style="border-top:1px solid #e6e8ee;padding-top:10px;margin-top:10px"><h4>${avatar(b.phone,b.name,30)}${esc(b.name)} — ${esc(b.phone)}</h4><div class="bm"><span>${I.pin} ${p?p.name:''}</span><span>${I.car} ${c?esc(c.desc):''}</span><span>${I.wallet} ${b.price} جنيه</span><span>${I.clock} ${esc(b.dateText)}</span>${b.senderPhone?`<span>حوّل من <b dir="ltr" style="display:inline-block">${esc(b.senderPhone)}</b></span>`:''}${b.ref?`<span>رقم العملية ${esc(b.ref)}</span>`:''}</div>${b.shot?`<img src="${b.shot}" alt="" data-zoom style="width:100%;max-height:300px;object-fit:contain;background:#f1f2f6;border-radius:12px;margin-top:8px">`:''}<div class="actions"><button class="btn" data-ok="${b.id}">${I.check} تأكيد الدفع</button><button class="btn ghost" data-no="${b.id}">رفض</button></div></div>`}).join('')+'</div>'}</div>`})()}
+    <div class="card" id="naCard" ${adminAdd?'':'hidden'}>
       <h3 style="font-size:15px;font-weight:800">إنشاء حساب جديد</h3>
       <label for="naName" style="margin-top:8px">الاسم</label>
       <input id="naName" type="text" autocomplete="off">
@@ -1081,15 +1081,20 @@ function pageAdmin(){
       <div style="margin-top:14px"><button class="btn" id="naBtn">${I.plus} اعمل الحساب</button></div>
       ${AUTH_ON?'':'<p class="sub" style="margin-top:10px">الحساب بيتسجل في القايمة وتقدر تعيّنه سواق أو تضيفه لأي عربية. الدخول بالإيميل والباسورد هيشتغل بعد ربط قاعدة البيانات.</p>'}
     </div>
-    <div class="card">
-      <input id="aSearch" type="text" placeholder="ابحث عن شخص بالاسم أو الرقم" value="${esc(adminQ)}">
+    <div class="card" style="position:relative">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;position:relative">
+        <h3 style="font-size:15px;font-weight:800;margin:0">الحسابات (${store.users.length})</h3>
+        <span style="display:flex;gap:6px"><button class="dots" id="accSearchBtn" aria-label="بحث"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></button><button class="dots" id="accDots" aria-label="خيارات الحسابات">${I.dots}</button></span>
+        <div class="pmenu" id="accMenu" hidden style="left:0;right:auto"><button id="accAdd">إنشاء حساب جديد</button></div>
+      </div>
+      <input id="aSearch" type="text" ${(q||adminSearchOn)?"":"hidden"} placeholder="ابحث بالاسم أو الرقم أو الإيميل" value="${esc(adminQ)}">
       ${q && !found.length ? `<p class="sub" style="margin-top:10px">مفيش حد مسجل بالاسم ده.</p>` : ''}
-      ${found.map(u=>{
+      <div style="max-height:380px;overflow-y:auto;padding-bottom:70px;margin-bottom:-60px">${found.map(u=>{
         const isD = drivers.some(d=>d.phone===u.phone);
-        return `<div class="kv" style="align-items:center;position:relative"><span class="k" style="color:var(--ink)">${avatar(u.phone,u.name,26)}${esc(u.name)}${isD?vbadge():''} <small style="direction:ltr;display:inline-block;color:var(--muted)">${esc(u.phone)}</small></span>
+        return `<div class="kv" style="align-items:center;position:relative"><span class="k" style="color:var(--ink)">${avatar(u.phone,u.name,26)}${esc(u.name)}${isD?vbadge():''}${u.role?` <small style="background:var(--bg2,#eef1f6);border-radius:8px;padding:1px 7px">${esc(u.role)}</small>`:''} <small style="direction:ltr;display:inline-block;color:var(--muted)">${esc(u.phone)}</small></span>
           <button class="dots" data-dots="${esc(u.phone)}" aria-label="خيارات">${I.dots}</button>
-          <div class="pmenu" id="pm-${esc(u.phone)}" hidden>${isD ? `<button data-unmk="${esc(u.phone)}">إلغاء السواق</button>` : `<button data-mk="${esc(u.phone)}">تعيينه سواق</button>`}<button data-deluser="${esc(u.phone)}">امسح المستخدم</button></div></div>`;
-      }).join('')}
+          <div class="pmenu" id="pm-${esc(u.phone)}" hidden>${isD ? `<button data-unmk="${esc(u.phone)}">إلغاء السواق</button>` : `<button data-mk="${esc(u.phone)}">تعيينه سواق</button>`}<button data-role="${esc(u.phone)}">${u.role?'تغيير الدور':'تعيينه في دور تاني'}</button>${u.role?`<button data-unrole="${esc(u.phone)}">إلغاء الدور</button>`:''}<button data-deluser="${esc(u.phone)}">امسح المستخدم</button></div></div>`;
+      }).join('')}</div>
     </div>
     ${(()=>{const nd=cars.filter(c=>!drivers.some(d=>d.id===c.driverId)); return nd.length?`<h3 style="font-size:15px;font-weight:800;margin:6px 0 10px">عربيات من غير سواق (${nd.length})</h3>`+nd.map(c=>{const p=findPoint(c.pointId);return `<div class="card booking-card"><div class="kv"><span class="k">${I.car} ${esc(c.desc)}</span><span class="v">${p?p.name:''} — ${c.seats} كراسي — ${esc(c.confirmBy)}</span></div><div class="actions" style="margin:0 0 8px"><button class="btn ghost" data-copylink="${c.id}">${I.copy} انسخ لينك العربية</button><button class="btn" onclick="location.hash='#/acar/${c.id}'">${I.user} الركاب (${carStats(c).booked})</button></div></div>`}).join(''):''})()}
     <h3 style="font-size:15px;font-weight:800;margin:6px 0 10px">السواقين (${drivers.length})</h3>
@@ -1118,11 +1123,17 @@ function pageAdmin(){
     if(!ok) return;
     const photo = await readPhoto(document.getElementById('naPhoto').files[0]);
     const done = await adminCreateAccount({name, phone, email, pass, branch, photo});
-    if(done){ toast('\u0627\u062a\u0639\u0645\u0644 \u0627\u0644\u062d\u0633\u0627\u0628'); pageAdmin(); }
+    if(done){ toast('\u0627\u062a\u0639\u0645\u0644 \u0627\u0644\u062d\u0633\u0627\u0628'); adminAdd=false; pageAdmin(); }
   };
   const s = document.getElementById('aSearch');
   s.oninput = ()=>{ adminQ = s.value; const pos = s.selectionStart; pageAdmin(); const n=document.getElementById('aSearch'); n.focus(); n.setSelectionRange(pos,pos); };
   wireCopy();
+  { const pb=document.getElementById('payBtn'), pi=document.getElementById('payQ'); pb.onclick=()=>{ paySearchOn=!paySearchOn; pi.hidden=!paySearchOn; if(paySearchOn) pi.focus(); else { payQ=''; pageAdmin(); } }; pi.oninput=()=>{ payQ=pi.value; const pos=pi.selectionStart; pageAdmin(); const n=document.getElementById('payQ'); n.focus(); n.setSelectionRange(pos,pos); }; }
+  document.getElementById('accSearchBtn').onclick=()=>{ adminSearchOn=!adminSearchOn; const i=document.getElementById('aSearch'); i.hidden=!adminSearchOn; if(adminSearchOn) i.focus(); else { adminQ=''; pageAdmin(); } };
+  { const ad=document.getElementById('accDots'), am=document.getElementById('accMenu'); ad.onclick=e=>{ e.stopPropagation(); const o=am.hidden; app.querySelectorAll('.pmenu').forEach(x=>x.hidden=true); am.hidden=!o; };
+    document.getElementById('accAdd').onclick=()=>{ adminAdd=!adminAdd; am.hidden=true; document.getElementById('naCard').hidden=!adminAdd; if(adminAdd) document.getElementById('naCard').scrollIntoView({behavior:'smooth',block:'center'}); }; }
+  app.querySelectorAll('[data-role]').forEach(b=>b.onclick=()=>{ const u=store.users.find(x=>x.phone===b.dataset.role); if(!u) return; const r=(prompt('اكتب الدور (مثلاً: مشرف، محاسب)', u.role||'')||'').trim(); if(!r) return; store.users=store.users.map(x=>x.phone===u.phone?Object.assign({},x,{role:r}):x); pageAdmin(); toast('اتعيّن الدور'); });
+  app.querySelectorAll('[data-unrole]').forEach(b=>b.onclick=()=>{ const u=store.users.find(x=>x.phone===b.dataset.unrole); if(!u) return; store.users=store.users.map(x=>x.phone===u.phone?Object.assign({},x,{role:''}):x); pageAdmin(); });
   app.querySelectorAll('[data-dots]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); const m=document.getElementById('pm-'+b.dataset.dots); const open=m.hidden; app.querySelectorAll('.pmenu').forEach(x=>x.hidden=true); m.hidden=!open; });
   app.querySelectorAll('[data-ok],[data-no]').forEach(btn=>btn.onclick=()=>{
     const id = btn.dataset.ok||btn.dataset.no, all = store.bookings, i = all.findIndex(x=>x.id===id); if(i<0) return;
@@ -1162,7 +1173,7 @@ async function adminCreateAccount(acc){
     try{ await cr.user.updateProfile({displayName:acc.name}); }catch(e){}
     const uid = cr.user.uid;
     await tmp.auth().signOut();
-    await fdb.collection('ar_users').doc(uid).set({uid, name:acc.name, phone:acc.phone, email:acc.email, branch:acc.branch, photo:acc.photo, createdAt:Date.now()});
+    fdb.collection('ar_users').doc(uid).set({uid, name:acc.name, phone:acc.phone, email:acc.email, branch:acc.branch, photo:acc.photo, createdAt:Date.now()}).catch(fsErr);
     return true;
   }catch(e){
     const c = e && e.code || '';
@@ -1172,6 +1183,7 @@ async function adminCreateAccount(acc){
 }
 
 let acQ = '';
+let adminAdd = false, adminSearchOn = false, payQ = '', paySearchOn = false;
 function to24(t){ const m=String(t||'').match(/(\d+):(\d+)\s*(\S)/); if(!m) return ''; let h=+m[1]; const pm=m[3]==='م'; if(pm&&h<12) h+=12; if(!pm&&h===12) h=0; return String(h).padStart(2,'0')+':'+m[2]; }
 const stLabel = {draft:'حاجز (لسه مدفعش)', review:'قيد المراجعة', confirmed:'دفع متأكد'};
 function pageAdminCar(cid){
@@ -1317,7 +1329,7 @@ function pageSettings(){
     mark('sName', name.length<2); mark('sPhone', !/^01[0-9]{9}$/.test(phone)); if(!ok) return;
     const f = document.getElementById('sPhoto').files[0];
     const photo = f ? await readPhoto(f) : (u.photo||'');
-    const old = u.phone, nu = {...u, name, phone, branch, photo};
+    const old = u.phone, nu = {...u, name, phone, branch, photo, uid:(authUser?authUser.uid:u.uid), email:(authUser?authUser.email:u.email)};
     store.user = nu;
     const us = store.users.filter(x=>x.phone!==old && x.phone!==phone); us.push({...nu, createdAt:u.createdAt||Date.now()}); store.users = us;
     if(old && old!==phone) store.bookings = store.bookings.map(b=>b.phone===old?{...b,phone}:b);

@@ -427,6 +427,7 @@ function pagePoints(){
           ${d?`<div class="cc-meta">${avatar(d.phone,d.name,18)}${esc(d.name)}${vbadge()}</div>`:''}
           <div class="cc-stats"><span>${st.booked}/${c.seats} حاجزين</span><span>${st.paid} دفع متأكد</span></div><div class="cc-stats"><span>${c.payMode==="now"?"ادفع على طول":"احجز وبعدين ادفع"}</span><span>تأكيد قبل ${esc(c.confirmBy)}</span></div>
           <div class="cc-foot">${full?`<span class="cc-full">خلصت — كامل العدد</span>`:`<span class="cc-left">${left} كرسي فاضل</span>`}<span class="chev">${I.chev}</span></div>
+          ${full?'':`<button class="btn" style="margin-top:10px" onclick="event.stopPropagation();location.hash='#/form/${c.pointId}/${c.id}'">احجز كرسي</button>`}
         </div>
       </div>`;
     }).join('')}</div>`}
@@ -436,7 +437,7 @@ function pagePoints(){
         <div class="point-ic">${I.pin}</div>
         <div>
           <h3>${esc(p.name)}</h3>
-          ${p.note?`<div class="meta">${esc(p.note)}</div>`:''}
+          ${p.note?`<div class="meta">${esc(p.note)}</div>`:''}<div class="meta" style="color:#1d4ed8;font-weight:700">اضغط هنا واحجز كرسي من النقطة دي</div>
         </div>
         <span class="chev">${I.chev}</span>
       </div>`).join('')}
@@ -509,7 +510,7 @@ function pageRegister(pid, tid){
     mark('rPhone', !/^01[0-9]{9}$/.test(phone));
     if(!ok) return;
     const photo = await readPhoto(document.getElementById('rPhoto').files[0]);
-    const me = {name, phone, branch, photo};
+    const me = {name, phone, branch, photo, uid:(authUser?authUser.uid:''), email:(authUser?authUser.email:'')};
     store.user = me;
     if(!store.users.some(u=>u.phone===phone)) store.users = store.users.concat([{...me, createdAt:Date.now()}]);
     const nx = sessionStorage.getItem('arNext'); sessionStorage.removeItem('arNext');
@@ -1021,13 +1022,13 @@ function pageBookings(){
         </div>
         <div class="bm">
           <span>${I.clock} ${b.dateText} — ${b.startText}</span>
-          <span>${I.wallet} ${b.price} جنيه</span>
+          <span>${I.wallet} ${b.price} جنيه</span>${b.confirmBy&&b.status!=='confirmed'?`<span>${I.clock} تأكيد الحجز قبل ${esc(b.confirmBy)}</span>`:''}
         </div>
         ${tripPhase(b)==='past' ? (b.rating ? `<div class="rated">${I.star} قيّمت السواق ${b.rating} من 5</div>` : `<div class="rate" data-rate-for="${b.id}"><div class="rt">قيّم السواق</div><div class="stars">${[1,2,3,4,5].map(n=>`<button class="star" data-star="${n}" aria-label="${n}">${I.star}</button>`).join('')}</div></div>`) : ''}
         ${liveCard(b)}
         <div class="actions">
           <button class="btn ghost" onclick="location.hash='#/msg/${b.id}'">شوف مسج الحجز</button>
-          ${(b.status==='draft'||b.status==='rejected') ? `<button class="btn" onclick="location.hash='#/pay/${b.id}'">${b.status==='rejected'?'ارفع تحويل جديد':'كمّل الدفع'}</button>` : ''}
+          ${(b.status==='draft'||b.status==='rejected') ? `<button class="btn" onclick="location.hash='#/pay/${b.id}'">${b.status==='rejected'?'ارفع تحويل جديد':'ادفع دلوقتي عشان الحجز يتأكد'}</button>` : ''}
           <button class="linkbtn" data-cancel="${b.id}">إلغاء</button>
         </div>
       </div>`;

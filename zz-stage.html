@@ -446,16 +446,6 @@ function pagePoints(){
         </div>
       </div>`;
     }).join('')}</div>`}
-    ${pts.length?`<h3 style="font-size:15px;font-weight:800;margin:14px 0 10px">اختار هتركب منين</h3>`:''}
-    ${pts.map(p=>`
-      <div class="card point-card" onclick="location.hash='#/form/${p.id}'">
-        <div class="point-ic">${I.pin}</div>
-        <div>
-          <h3>${esc(p.name)}</h3>
-          ${p.note?`<div class="meta">${esc(p.note)}</div>`:''}<div class="meta" style="color:#1d4ed8;font-weight:700">اضغط هنا واحجز كرسي من النقطة دي</div>
-        </div>
-        <span class="chev">${I.chev}</span>
-      </div>`).join('')}
     <div class="note">الدفع فودافون كاش، والحجز بيتأكد بعد ما تحوّل وتكتب رقم العملية.</div>
   `;
 }

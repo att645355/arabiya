@@ -1,0 +1,741 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>العربية — حجز عربيات شبين الكوم</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f6f4ef;
+  --card:#ffffff;
+  --ink:#17233b;
+  --muted:#6b7280;
+  --line:#e5e1d8;
+  --brand:#1d4ed8;
+  --brand-dark:#173da6;
+  --accent:#f59e0b;
+  --accent-soft:#fef3df;
+  --danger:#dc2626;
+  --bubble:#eef4ff;
+  --radius:16px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{
+  font-family:'Cairo',system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;
+  background:var(--bg);
+  color:var(--ink);
+  min-height:100dvh;
+}
+.shell{max-width:480px;margin:0 auto;min-height:100dvh;display:flex;flex-direction:column;background:var(--bg)}
+header.top{
+  position:sticky;top:0;z-index:20;
+  background:var(--ink);color:#fff;
+  padding:14px 16px;
+  display:flex;align-items:center;gap:10px;
+  border-radius:0 0 20px 20px;
+  box-shadow:0 4px 14px rgba(23,35,59,.18);
+}
+header.top .logo{width:34px;height:34px;flex:none;color:var(--accent)}
+header.top h1{font-size:19px;font-weight:800;line-height:1.2}
+header.top p{font-size:12px;color:#c7cede;font-weight:400}
+header.top .spacer{flex:1}
+.iconbtn{
+  background:rgba(255,255,255,.1);border:none;color:#fff;
+  width:38px;height:38px;border-radius:12px;display:flex;align-items:center;justify-content:center;cursor:pointer;
+}
+.iconbtn svg{width:20px;height:20px}
+main{flex:1;padding:16px 16px 96px}
+.back{
+  display:inline-flex;align-items:center;gap:6px;
+  background:none;border:none;color:var(--brand);
+  font:inherit;font-size:14px;font-weight:700;cursor:pointer;
+  padding:4px 0 12px;
+}
+.back svg{width:18px;height:18px}
+h2.title{font-size:20px;font-weight:800;margin-bottom:4px}
+p.sub{color:var(--muted);font-size:13px;margin-bottom:14px}
+.card{
+  background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+  padding:14px;margin-bottom:12px;
+}
+.point-card{display:flex;align-items:center;gap:12px;cursor:pointer;transition:transform .08s}
+.point-card:active{transform:scale(.985)}
+.point-ic{
+  width:46px;height:46px;flex:none;border-radius:14px;
+  background:var(--accent-soft);color:var(--brand);
+  display:flex;align-items:center;justify-content:center;
+}
+.point-ic svg{width:24px;height:24px}
+.point-card h3{font-size:16px;font-weight:700}
+.point-card .meta{font-size:12px;color:var(--muted);margin-top:2px}
+.point-card .chev{margin-inline-start:auto;color:#b6bcc9}
+.point-card .chev svg{width:20px;height:20px}
+.type-card{display:flex;align-items:center;gap:12px;width:100%;text-align:start;font:inherit;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px;margin-bottom:12px;cursor:pointer}
+.type-card:active{transform:scale(.99)}
+.type-card h3{font-size:16px;font-weight:800}
+.type-card .meta{font-size:12px;color:var(--muted);margin-top:2px}
+.type-card .price{margin-inline-start:auto;font-size:17px;font-weight:800;color:var(--brand);white-space:nowrap}
+.type-card .price small{display:block;font-size:11px;color:var(--muted);font-weight:400;text-align:center}
+label{display:block;font-size:13px;font-weight:700;margin:12px 0 6px}
+label small{color:var(--muted);font-weight:400}
+input,select{
+  width:100%;padding:13px 14px;border:1.5px solid var(--line);border-radius:12px;
+  font:inherit;font-size:15px;background:#fff;color:var(--ink);
+}
+input:focus,select:focus{outline:none;border-color:var(--brand)}
+input.err{border-color:var(--danger)}
+input[type=tel]{direction:ltr;text-align:right}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.chip-row{display:flex;gap:8px;margin:12px 0 4px}
+.chip{flex:1;padding:10px 6px;border-radius:12px;border:1.5px solid var(--line);background:#fff;font:inherit;font-weight:700;font-size:12.5px;cursor:pointer;color:var(--ink)}
+.chip.on{background:var(--brand);color:#fff;border-color:var(--brand)}
+.vb{width:1.15em;height:1.15em;vertical-align:-.2em;margin-inline-start:3px;display:inline-block;filter:drop-shadow(0 1px 1px rgba(0,0,0,.25))}
+.dots{background:none;border:none;color:var(--muted);width:36px;height:36px;border-radius:10px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.dots svg{width:20px;height:20px}
+.pmenu{position:absolute;inset-inline-start:0;top:38px;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px rgba(23,35,59,.16);z-index:40;min-width:150px;overflow:hidden}
+.pmenu button{display:block;width:100%;text-align:start;background:none;border:none;font:inherit;font-size:14px;font-weight:700;padding:12px 14px;cursor:pointer;color:var(--ink)}
+.pmenu button:active{background:var(--accent-soft)}
+.car-full{opacity:.5;filter:grayscale(1);cursor:default}
+.kv svg,.meta svg,h3 svg,.note svg,h4 svg{width:16px;height:16px;vertical-align:-3px}
+.cta-bar{
+  position:fixed;bottom:0;inset-inline:0;z-index:30;
+  background:rgba(246,244,239,.92);backdrop-filter:blur(8px);
+  border-top:1px solid var(--line);padding:12px 16px calc(12px + env(safe-area-inset-bottom));
+}
+.cta-inner{max-width:480px;margin:0 auto;display:flex;flex-direction:column;gap:8px}
+.btn{
+  width:100%;padding:14px;border:none;border-radius:14px;
+  background:var(--brand);color:#fff;font:inherit;font-size:16px;font-weight:800;
+  cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;
+}
+.btn:active{background:var(--brand-dark)}
+.btn.ghost{background:#fff;color:var(--ink);border:1.5px solid var(--line)}
+.btn.amber{background:var(--accent);color:var(--ink)}
+.btn svg{width:20px;height:20px}
+/* مسج الحجز — شكل رسالة واتساب */
+.bubble{
+  background:var(--bubble);
+  border:1px solid #d5e2f7;
+  border-radius:16px 16px 4px 16px;
+  padding:14px 16px;margin-bottom:12px;
+  font-size:14.5px;line-height:2.05;
+  box-shadow:0 2px 6px rgba(23,35,59,.06);
+}
+.bubble .msg-title{font-weight:800;font-size:16px}
+.bubble .lbl{font-weight:800}
+.bubble .val{font-weight:400}
+/* الدفع */
+.pay-num{
+  direction:ltr;text-align:center;font-size:26px;font-weight:800;letter-spacing:2px;
+  background:var(--accent-soft);border:1.5px dashed var(--accent);border-radius:14px;
+  padding:14px;margin:10px 0;color:var(--ink);
+}
+.steps{list-style:none;margin:8px 0 4px}
+.steps li{display:flex;gap:10px;font-size:13.5px;padding:7px 0}
+.steps .n{
+  flex:none;width:22px;height:22px;border-radius:50%;background:var(--brand);color:#fff;
+  font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center;margin-top:1px;
+}
+/* التأكيد */
+.done-hero{text-align:center;padding:26px 0 10px}
+.done-ic{
+  width:76px;height:76px;margin:0 auto 14px;border-radius:50%;
+  background:var(--brand);color:#fff;display:flex;align-items:center;justify-content:center;
+  box-shadow:0 10px 24px rgba(29,78,216,.3);
+}
+.done-ic svg{width:38px;height:38px}
+.code{
+  direction:ltr;display:inline-block;font-size:22px;font-weight:800;letter-spacing:3px;
+  background:var(--ink);color:#fff;border-radius:12px;padding:10px 20px;margin-top:10px;
+}
+.kv{display:flex;justify-content:space-between;gap:10px;font-size:14px;padding:9px 0;border-bottom:1px solid var(--line)}
+.kv:last-child{border-bottom:none}
+.kv .k{color:var(--muted);flex:none}
+.kv .v{font-weight:700;text-align:left}
+.badge{
+  display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700;
+  padding:3px 10px;border-radius:99px;background:var(--accent-soft);color:#92600a;
+}
+.badge.ok{background:#e3ecff;color:var(--brand)}
+.badge svg{width:13px;height:13px}
+.note{font-size:12px;color:var(--muted);background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:12px;line-height:1.7}
+.empty{text-align:center;color:var(--muted);padding:40px 0;font-size:14px}
+.empty svg{width:44px;height:44px;color:#c9cdd6;margin-bottom:8px}
+.booking-card h4{font-size:15px;font-weight:800;margin-bottom:4px}
+.booking-card .bm{font-size:12.5px;color:var(--muted);display:flex;gap:12px;flex-wrap:wrap;margin-top:6px}
+.bm svg{width:14px;height:14px;vertical-align:-2px}
+.bm span{display:inline-flex;align-items:center;gap:4px}
+.booking-card .actions{display:flex;gap:8px;margin-top:10px;align-items:center}
+.booking-card .actions .btn{padding:9px;font-size:13.5px;border-radius:10px}
+.linkbtn{background:none;border:none;color:var(--danger);font:inherit;font-size:13px;font-weight:700;cursor:pointer;padding:9px 4px}
+.toast{
+  position:fixed;bottom:110px;inset-inline:0;margin:0 auto;width:fit-content;max-width:80%;
+  background:var(--ink);color:#fff;font-size:13px;font-weight:700;
+  padding:10px 18px;border-radius:99px;z-index:50;
+  box-shadow:0 8px 20px rgba(23,35,59,.3);
+}
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="top">
+    <span class="logo" id="logo"></span>
+    <div>
+      <h1>العربية</h1>
+      <p>حجز عربيات شبين الكوم</p>
+    </div>
+    <span class="spacer"></span>
+    <button class="iconbtn" id="adminBtn" title="الإدارة"></button>
+    <button class="iconbtn" id="myBookingsBtn" title="حجوزاتي"></button>
+  </header>
+  <main id="app"></main>
+</div>
+
+<script>
+"use strict";
+/* ---------- أيقونات خطية فقط (ممنوع إيموجي) ---------- */
+const I = {
+  car: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11l1.6-4.2A2 2 0 0 1 8.5 5.5h7a2 2 0 0 1 1.9 1.3L19 11"/><path d="M4 11h16a1 1 0 0 1 1 1v4h-2"/><path d="M3 16H1v-4a1 1 0 0 1 1-1h2"/><circle cx="7.5" cy="16.5" r="1.8"/><circle cx="16.5" cy="16.5" r="1.8"/><path d="M9.3 16.5h5.4"/></svg>',
+  pin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-5.6-7-11a7 7 0 0 1 14 0c0 5.4-7 11-7 11z"/><circle cx="12" cy="10" r="2.6"/></svg>',
+  clock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
+  go: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="M11 6l-6 6 6 6"/></svg>',
+  backIc: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg>',
+  round: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>',
+  wallet: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M3 9.5h18"/><path d="M16 14.5h2"/></svg>',
+  check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12.5l5 5 10-11"/></svg>',
+  chev: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 6l-6 6 6 6"/></svg>',
+  copy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2.5"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>',
+  wa: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.6L3 21l1.9-5.6A8.5 8.5 0 1 1 21 11.5z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1-1.5-2-1.5-1 .7c-.8-.5-1.5-1.2-2-2l.7-1L9.7 7.5z" fill="currentColor" stroke="none"/></svg>',
+  ticket: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2.5a1.8 1.8 0 0 0 0 3V16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2.5a1.8 1.8 0 0 0 0-3z"/><path d="M13.5 6v2"/><path d="M13.5 11v2"/><path d="M13.5 16v2"/></svg>',
+  gear: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3"/><path d="M12 18.5v3"/><path d="M2.5 12h3"/><path d="M18.5 12h3"/><path d="M5.3 5.3l2.1 2.1"/><path d="M16.6 16.6l2.1 2.1"/><path d="M18.7 5.3l-2.1 2.1"/><path d="M7.4 16.6l-2.1 2.1"/></svg>',
+  user: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20c.8-3.6 3.8-5.5 7.5-5.5s6.7 1.9 7.5 5.5"/></svg>',
+  phoneCall: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4l1.5 4.5-2.2 1.6a12 12 0 0 0 5.6 5.6l1.6-2.2L20 15v4a2 2 0 0 1-2.2 2A16.5 16.5 0 0 1 3 6.2 2 2 0 0 1 5 4z"/></svg>',
+  dots: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg>',
+  plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>',
+  steer: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2.6"/><path d="M12 3.5v5.9"/><path d="M4 14.5l5.6-1.7"/><path d="M20 14.5l-5.6-1.7"/></svg>'
+};
+
+const VB='M22.25 12c0-1.43-.88-2.67-2.19-3.34.46-1.39.2-2.9-.81-3.91s-2.52-1.27-3.91-.81c-.66-1.31-1.91-2.19-3.34-2.19s-2.67.88-3.33 2.19c-1.4-.46-2.91-.2-3.92.81s-1.26 2.52-.8 3.91c-1.31.67-2.2 1.91-2.2 3.34s.89 2.67 2.2 3.34c-.46 1.39-.21 2.9.8 3.91s2.52 1.26 3.91.81c.67 1.31 1.91 2.19 3.34 2.19s2.68-.88 3.34-2.19c1.39.45 2.9.2 3.91-.81s1.27-2.52.81-3.91c1.31-.67 2.19-1.91 2.19-3.34z',VC='M9.13 17.34l-3.7-3.7 1.4-1.4 2.3 2.3 6.1-6.7 1.5 1.35z';
+const vbadge = () => `<svg class="vb" viewBox="0 0 24 24" aria-label="سواق موثّق"><title>سواق موثّق</title><defs><linearGradient id="vbg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9ccc3c"/><stop offset="1" stop-color="#4f8a00"/></linearGradient></defs><path d="${VB}" fill="url(#vbg)"/><path d="${VC}" fill="#fff"/></svg>`;
+/* ---------- البيانات — نقاط الانطلاق قائمة بتكبر ---------- */
+const POINTS = [
+  {id:'gamalia',  name:'الجمالية',        note:'الزقازيق — منطقة الجمالية'},
+  {id:'dikirnis', name:'دكرنس',           note:'الموقف العام — شارع الجلاء'},
+  {id:'mansoura', name:'المنصورة',         note:'موقف المحطة — كوبري المنصورة'},
+  {id:'manzala',  name:'المنزلة',          note:'موقف المنزلة العام'},
+  {id:'kobri',    name:'كوبري الشرقاوي',   note:'الموقف — عند الكوبري مباشرة'},
+];
+const TYPES = {
+  go:    {name:'ذهاب بس',      desc:'من نقطتك لشبين الكوم',        price:30, icon:'go'},
+  back:  {name:'عودة بس',      desc:'من شبين الكوم لنقطتك',        price:30, icon:'backIc'},
+  round: {name:'ذهاب وعودة',   desc:'رايح وراجع في نفس اليوم',     price:55, icon:'round'},
+};
+const VCASH_NUMBER = '0100 123 4567'; // رقم المحفظة — يتغير لرقم صاحب الخدمة
+
+/* ---------- التخزين ---------- */
+const store = {
+  get bookings(){ try{return JSON.parse(localStorage.getItem('arabiya_bookings')||'[]')}catch(e){return[]} },
+  set bookings(v){ localStorage.setItem('arabiya_bookings', JSON.stringify(v)) },
+  get drivers(){ try{return JSON.parse(localStorage.getItem('arabiya_drivers')||'[]')}catch(e){return[]} },
+  set drivers(v){ localStorage.setItem('arabiya_drivers', JSON.stringify(v)) },
+  get user(){ try{return JSON.parse(localStorage.getItem('arabiya_user')||'null')}catch(e){return null} },
+  set user(v){ localStorage.setItem('arabiya_user', JSON.stringify(v)) },
+  get users(){ try{return JSON.parse(localStorage.getItem('arabiya_users')||'[]')}catch(e){return[]} },
+  set users(v){ localStorage.setItem('arabiya_users', JSON.stringify(v)) },
+  get settings(){ try{return JSON.parse(localStorage.getItem('arabiya_settings')||'{}')}catch(e){return {}} },
+  set settings(v){ localStorage.setItem('arabiya_settings', JSON.stringify(v)) },
+  get cars(){ try{return JSON.parse(localStorage.getItem('arabiya_cars')||'[]')}catch(e){return[]} },
+  set cars(v){ localStorage.setItem('arabiya_cars', JSON.stringify(v)) }
+};
+const findPoint = id => POINTS.find(p=>p.id===id);
+const esc = s => String(s).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+function fmtDate(iso){
+  const d = new Date(iso + 'T12:00:00');
+  const wd = new Intl.DateTimeFormat('ar-EG',{weekday:'long'}).format(d);
+  return wd + ' ' + d.getDate() + '/' + (d.getMonth()+1);
+}
+function fmtTime(t){
+  if(!t) return '';
+  let [h,m] = t.split(':').map(Number);
+  const suf = h>=12 ? 'م' : 'ص';
+  h = h%12 || 12;
+  return h + ':' + String(m).padStart(2,'0') + ' ' + suf;
+}
+/* الرسالة النهائية — نفس شكل مسج الحجز بالظبط */
+function buildMsg(b){
+  const p = findPoint(b.pointId);
+  return '*مسج الحجز*\n\n' +
+    '*اليوم والتاريخ* : ' + b.dateText + '\n' +
+    '*الاسم* : ' + b.name + '\n' +
+    '*رقم الموبايل* : ' + b.phone + '\n' +
+    '*هتركب منين* : ' + p.name + '\n' +
+    '*ذهاب /ولا ذهاب وعوده / ولا عوده* : ' + b.typeName + '\n' +
+    '*الشعبه والمستوي* : ' + b.branch + '\n' +
+    '*هتبدأ الساعه كام* : ' + b.startText + '\n' +
+    '*هتخلص الساعه كام* : ' + b.endText;
+}
+const app = document.getElementById('app');
+function toast(msg){
+  const t = document.createElement('div');
+  t.className = 'toast'; t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(()=>t.remove(), 2200);
+}
+
+/* ---------- الصفحات ---------- */
+function pagePoints(){
+  app.innerHTML = `
+    <h2 class="title">رايح شبين الكوم؟</h2>
+    <p class="sub">اختار هتركب منين، وحدد ذهاب ولا عودة، واملأ مسج الحجز.</p>
+    ${POINTS.map(p=>`
+      <div class="card point-card" onclick="location.hash='#/type/${p.id}'">
+        <div class="point-ic">${I.pin}</div>
+        <div>
+          <h3>${p.name}</h3>
+          <div class="meta">${p.note}</div>
+        </div>
+        <span class="chev">${I.chev}</span>
+      </div>`).join('')}
+    <div class="note">الدفع فودافون كاش، والحجز بيتأكد بعد ما تحوّل وتكتب رقم العملية.</div>
+  `;
+}
+
+const seatsLeft = c => c.seats - store.bookings.filter(b=>b.carId===c.id && b.status!=='cancelled').length;
+function pageType(pid){
+  const p = findPoint(pid);
+  if(!p) return pagePoints();
+  const cars = store.cars.filter(c=>c.pointId===pid);
+  app.innerHTML = `
+    <button class="back" onclick="location.hash='#/'">${I.chev} كل النقط</button>
+    <h2 class="title">العربيات من ${p.name}</h2>
+    <p class="sub">${p.note} — اختار العربية</p>
+    ${cars.length===0 ? `<div class="empty">${I.car}<br>مفيش عربيات متاحة من هنا دلوقتي.<br>جرب نقطة تانية أو اسأل الإدارة.</div>` : ''}
+    ${cars.map(c=>{
+      const left = seatsLeft(c), full = left<=0;
+      return `<button class="type-card ${full?'car-full':''}" ${full?'disabled':''} ${full?'':`onclick="location.hash='#/form/${pid}/${c.id}'"`}>
+        <div class="point-ic">${I.car}</div>
+        <div>
+          <h3>${esc(c.desc)}</h3>
+          <div class="meta">${I.clock} تأكيد الحجز قبل ${esc(c.confirmBy)}${(()=>{const d=store.drivers.find(x=>x.id===c.driverId);return d?` — ${esc(d.name)}${vbadge()}`:''})()}</div>
+        </div>
+        <span class="price">${full?'خلصت':left+'/'+c.seats}<small>${full?'كامل العدد':'كرسي فاضل'}</small></span>
+      </button>`;
+    }).join('')}
+  `;
+}
+
+const carLink = id => location.href.split('#')[0] + '#/car/' + id;
+async function copyText(t){
+  try{ await navigator.clipboard.writeText(t); }
+  catch(e){ const ta=document.createElement('textarea'); ta.value=t; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); }
+  toast('\u0627\u062a\u0646\u0633\u062e \u0627\u0644\u0644\u064a\u0646\u0643');
+}
+function wireCopy(){ app.querySelectorAll('[data-copylink]').forEach(b=>b.onclick=()=>copyText(carLink(b.dataset.copylink))); }
+function pageCar(cid){
+  const c = store.cars.find(x=>x.id===cid);
+  if(!c){
+    app.innerHTML = `<div class="empty">${I.car}<br>\u0627\u0644\u0639\u0631\u0628\u064a\u0629 \u062f\u064a \u0645\u0634 \u0645\u0648\u062c\u0648\u062f\u0629 \u0639\u0644\u0649 \u0627\u0644\u062c\u0647\u0627\u0632 \u062f\u0647.<br>\u0627\u0637\u0644\u0628 \u0644\u064a\u0646\u0643 \u062c\u062f\u064a\u062f \u0623\u0648 \u0627\u0631\u062c\u0639 \u0644\u0644\u0631\u0626\u064a\u0633\u064a\u0629.</div><button class="btn ghost" onclick="location.hash='#/'">\u0627\u0644\u0631\u0626\u064a\u0633\u064a\u0629</button>`;
+    return;
+  }
+  const p = findPoint(c.pointId), d = store.drivers.find(x=>x.id===c.driverId);
+  const left = seatsLeft(c), full = left<=0;
+  app.innerHTML = `
+    <button class="back" onclick="location.hash='#/'">${I.chev} \u0627\u0644\u0631\u0626\u064a\u0633\u064a\u0629</button>
+    <div class="card ${full?'car-full':''}">
+      <div style="display:flex;align-items:center;gap:12px">
+        <div class="point-ic">${I.car}</div>
+        <div><h3 style="font-size:17px;font-weight:800">${esc(c.desc)}</h3>
+        ${d?`<div class="meta" style="font-size:12.5px;color:var(--muted)">${esc(d.name)}${vbadge()}</div>`:''}</div>
+      </div>
+      <div class="kv" style="margin-top:10px"><span class="k">\u0646\u0642\u0637\u0629 \u0627\u0644\u0627\u0646\u0637\u0644\u0627\u0642</span><span class="v">${p?p.name:''}</span></div>
+      <div class="kv"><span class="k">\u062a\u0623\u0643\u064a\u062f \u0627\u0644\u062d\u062c\u0632 \u0642\u0628\u0644</span><span class="v">${esc(c.confirmBy)}</span></div>
+      <div class="kv"><span class="k">\u0627\u0644\u0643\u0631\u0627\u0633\u064a</span><span class="v">${full?'\u062e\u0644\u0635\u062a \u2014 \u0643\u0627\u0645\u0644 \u0627\u0644\u0639\u062f\u062f':left+' \u0641\u0627\u0636\u0644\u0629 \u0645\u0646 '+c.seats}</span></div>
+    </div>
+    <div class="cta-bar"><div class="cta-inner">
+      ${full?'':`<button class="btn" onclick="location.hash='#/form/${c.pointId}/${c.id}'">\u0627\u062d\u062c\u0632 \u0643\u0631\u0633\u064a</button>`}
+      <button class="btn ghost" data-copylink="${c.id}">${I.copy} \u0627\u0646\u0633\u062e \u0644\u064a\u0646\u0643 \u0627\u0644\u0639\u0631\u0628\u064a\u0629</button>
+    </div></div>`;
+  wireCopy();
+}
+
+function pageRegister(pid, tid){
+  const p = findPoint(pid), t = TYPES[tid];
+  app.innerHTML = `
+    <h2 class="title">سجّل الأول</h2>
+    <p class="sub">لازم تسجل بياناتك مرة واحدة قبل ما تحجز — وبعدها كل حجوزاتك بتتملي لوحدها</p>
+    <div class="card">
+      <label for="rName">الاسم</label>
+      <input id="rName" type="text" placeholder="اكتب اسمك" autocomplete="name">
+      <label for="rPhone">رقم الموبايل</label>
+      <input id="rPhone" type="tel" inputmode="numeric" maxlength="11" placeholder="01xxxxxxxxx" autocomplete="tel">
+      <label for="rBranch">الشعبة والمستوي</label>
+      <input id="rBranch" type="text" placeholder="مثال: شعبة عام — مستوي أول">
+      <div style="margin-top:14px"><button class="btn" id="regBtn">${I.check} سجّل وكمّل الحجز</button></div>
+    </div>
+  `;
+  document.getElementById('regBtn').onclick = ()=>{
+    const name = document.getElementById('rName').value.trim();
+    const phone = document.getElementById('rPhone').value.trim();
+    const branch = document.getElementById('rBranch').value.trim();
+    let ok = true;
+    const mark = (id,bad)=>{ document.getElementById(id).classList.toggle('err',bad); if(bad) ok=false; };
+    mark('rName', name.length < 2);
+    mark('rPhone', !/^01[0-9]{9}$/.test(phone));
+    if(!ok) return;
+    const me = {name, phone, branch};
+    store.user = me;
+    if(!store.users.some(u=>u.phone===phone)) store.users = store.users.concat([{...me, createdAt:Date.now()}]);
+    location.hash = (pid&&tid&&p&&t) ? `#/form/${pid}/${tid}` : '#/';
+  };
+}
+
+function pageForm(pid, cid){
+  const p = findPoint(pid), c = store.cars.find(x=>x.id===cid);
+  if(!p||!c) return pagePoints();
+  const me = store.user;
+  if(!me){ location.hash = `#/register/${pid}/${cid}`; return; }
+  if(seatsLeft(c) <= 0){ location.hash = `#/type/${pid}`; return; }
+  let curType = 'go';
+  const today = new Date();
+  const iso = today.getFullYear() + '-' + String(today.getMonth()+1).padStart(2,'0') + '-' + String(today.getDate()).padStart(2,'0');
+  const routeFor = tid => tid==='go' ? p.name + ' ← شبين الكوم' : tid==='back' ? 'شبين الكوم ← ' + p.name : p.name + ' ⇄ شبين الكوم';
+  app.innerHTML = `
+    <button class="back" onclick="location.hash='#/type/${pid}'">${I.chev} العربيات</button>
+    <h2 class="title">مسج الحجز</h2>
+    <p class="sub">${esc(c.desc)} — تأكيد الحجز قبل ${esc(c.confirmBy)}</p>
+    <div class="chip-row" id="typeChips">
+      ${Object.entries(TYPES).map(([id,t])=>`<button class="chip ${id==='go'?'on':''}" data-type="${id}">${t.name} — ${t.price} ج</button>`).join('')}
+    </div>
+    <div class="card">
+      <div class="kv"><span class="k">الاسم</span><span class="v">${esc(me.name)}</span></div>
+      <div class="kv"><span class="k">رقم الموبايل</span><span class="v" style="direction:ltr">${esc(me.phone)}</span></div>
+      ${me.branch ? `<div class="kv"><span class="k">الشعبة والمستوي</span><span class="v">${esc(me.branch)}</span></div>` : ''}
+      <label for="fDate">اليوم والتاريخ</label>
+      <input id="fDate" type="date" value="${iso}">
+      <div class="two-col">
+        <div>
+          <label for="fStart">هتبدأ الساعة كام</label>
+          <input id="fStart" type="time">
+        </div>
+        <div>
+          <label for="fEnd">هتخلص الساعة كام <small id="endHint">(اختياري)</small></label>
+          <input id="fEnd" type="time">
+        </div>
+      </div>
+    </div>
+    <div class="cta-bar"><div class="cta-inner">
+      <button class="btn" id="nextBtn">شوف مسج الحجز</button>
+    </div></div>
+  `;
+  document.getElementById('nextBtn').onclick = ()=>{
+    const dateISO = document.getElementById('fDate').value || iso;
+    const start = document.getElementById('fStart').value;
+    const end = document.getElementById('fEnd').value;
+    if(!start){ document.getElementById('fStart').classList.add('err'); return; }
+    const {name, phone, branch} = me;
+    const t = TYPES[curType];
+    const id = 'B' + Date.now().toString(36).toUpperCase();
+    const all = store.bookings;
+    all.push({
+      id, pointId: pid, carId: cid, confirmBy: c.confirmBy,
+      type: curType, typeName: t.name, price: t.price,
+      dateISO, dateText: fmtDate(dateISO),
+      name, phone, branch,
+      startText: fmtTime(start), endText: end ? fmtTime(end) : '',
+      status:'draft', ref:'', createdAt: Date.now()
+    });
+    store.bookings = all;
+    location.hash = (store.settings.payMode==='now' ? '#/pay/' : '#/msg/') + id;
+  };
+  app.querySelectorAll('#typeChips .chip').forEach(ch=>{
+    ch.onclick = ()=>{
+      curType = ch.dataset.type;
+      app.querySelectorAll('#typeChips .chip').forEach(x=>x.classList.toggle('on', x===ch));
+      document.getElementById('endHint').textContent = curType==='go' ? '(اختياري)' : '';
+    };
+  });
+}
+
+function pageMsg(id){
+  const b = store.bookings.find(x=>x.id===id);
+  if(!b) return pagePoints();
+  const msg = buildMsg(b);
+  const lines = msg.split('\n').map(l=>{
+    const m = l.match(/^\*(.+?)\*\s*:?\s*(.*)$/);
+    if(m && m[2] !== undefined && l.includes(':')) return `<div><span class="lbl">${esc(m[1])}</span>${l.includes(' : ') ? ' : ' : ''}<span class="val">${esc(m[2])}</span></div>`;
+    if(m) return `<div class="msg-title">${esc(m[1])}</div>`;
+    return l.trim()==='' ? '<div style="height:6px"></div>' : `<div>${esc(l)}</div>`;
+  }).join('');
+  app.innerHTML = `
+    <h2 class="title">مسج الحجز جاهز</h2>
+    <p class="sub">راجعه، وبعدها ابعته أو انسخه — وكمّل الدفع عشان الحجز يتأكد</p>
+    <div class="bubble">${lines}</div>
+    <div class="cta-bar"><div class="cta-inner">
+      <button class="btn amber" id="waBtn">${I.wa} ابعته على واتساب</button>
+      <button class="btn ghost" id="copyBtn">${I.copy} انسخ الرسالة</button>
+      <button class="btn" id="payBtn">${I.wallet} كمّل الدفع — ${b.price} جنيه</button>
+    </div></div>
+  `;
+  document.getElementById('copyBtn').onclick = async ()=>{
+    try{ await navigator.clipboard.writeText(msg); toast('اتنسخت — الصقها في أي شات'); }
+    catch(e){
+      const ta = document.createElement('textarea');
+      ta.value = msg; document.body.appendChild(ta); ta.select();
+      document.execCommand('copy'); ta.remove(); toast('اتنسخت — الصقها في أي شات');
+    }
+  };
+  document.getElementById('waBtn').onclick = ()=>{
+    window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank');
+  };
+  document.getElementById('payBtn').onclick = ()=>{ location.hash = '#/pay/' + id; };
+}
+
+function pagePay(id){
+  const b = store.bookings.find(x=>x.id===id);
+  if(!b) return pagePoints();
+  if(b.status==='confirmed'){ location.hash = '#/done/'+id; return; }
+  app.innerHTML = `
+    <h2 class="title">الدفع — فودافون كاش</h2>
+    <p class="sub">آخر خطوة قبل تأكيد الحجز</p>
+    <div class="card">
+      <div class="kv"><span class="k">المبلغ المطلوب</span><span class="v">${b.price} جنيه</span></div>
+      <div class="kv"><span class="k">حوّل على رقم</span></div>
+      <div class="pay-num">${VCASH_NUMBER}</div>
+      <ol class="steps">
+        <li><span class="n">1</span> افتح فودافون كاش من تليفونك أو اطلب *9#</li>
+        <li><span class="n">2</span> حوّل ${b.price} جنيه على الرقم اللي فوق</li>
+        <li><span class="n">3</span> اكتب رقم عملية التحويل هنا، وحجزك يتأكد</li>
+      </ol>
+      <label for="fRef">رقم عملية التحويل</label>
+      <input id="fRef" type="tel" inputmode="numeric" placeholder="مثال: 241204XXXX">
+    </div>
+    <div class="note">لو التحويل متعملش خلال ساعة من الحجز، الحجز بيتلغي لوحده.</div>
+    <div class="cta-bar"><div class="cta-inner">
+      <button class="btn" id="confirmBtn">${I.check} أكّد الحجز</button>
+    </div></div>
+  `;
+  document.getElementById('confirmBtn').onclick = ()=>{
+    const ref = document.getElementById('fRef').value.trim();
+    if(ref.length < 4){ const f=document.getElementById('fRef'); f.classList.add('err'); f.focus(); return; }
+    const all = store.bookings;
+    const i = all.findIndex(x=>x.id===id);
+    all[i].status = 'confirmed'; all[i].ref = ref;
+    all[i].code = 'SH-' + String(Math.abs([...id].reduce((a,c)=>a*33+c.charCodeAt(0),7))%90000+10000);
+    store.bookings = all;
+    location.hash = '#/done/' + id;
+  };
+}
+
+function pageDone(id){
+  const b = store.bookings.find(x=>x.id===id);
+  if(!b) return pagePoints();
+  const p = findPoint(b.pointId);
+  const routeTxt = b.type==='go' ? p.name + ' ← شبين الكوم' : b.type==='back' ? 'شبين الكوم ← ' + p.name : p.name + ' ⇄ شبين الكوم';
+  app.innerHTML = `
+    <div class="done-hero">
+      <div class="done-ic">${I.check}</div>
+      <h2 class="title">تمام يا ${esc(b.name)}، حجزك اتأكد</h2>
+      <p class="sub" style="margin-bottom:0">ورّي الكود ده للكابتن لما تركب</p>
+      <div class="code">${b.code||id}</div>
+    </div>
+    <div class="card">
+      <div class="kv"><span class="k">اليوم والتاريخ</span><span class="v">${b.dateText}</span></div>
+      <div class="kv"><span class="k">الخط</span><span class="v">${routeTxt}</span></div>
+      <div class="kv"><span class="k">نوع الرحلة</span><span class="v">${b.typeName}</span></div>
+      <div class="kv"><span class="k">البداية</span><span class="v">${b.startText}</span></div>
+      ${b.endText ? `<div class="kv"><span class="k">الخلاص</span><span class="v">${b.endText}</span></div>` : ''}
+      <div class="kv"><span class="k">المدفوع</span><span class="v">${b.price} جنيه — فودافون كاش</span></div>
+      <div class="kv"><span class="k">رقم العملية</span><span class="v" style="direction:ltr">${esc(b.ref)}</span></div>
+    </div>
+    <div class="note">انصحك تكون في الموقق قبل الميعاد بـ ١٠ دقايق.</div>
+    <div class="cta-bar"><div class="cta-inner">
+      <button class="btn ghost" onclick="location.hash='#/'">ارجع للرئيسية</button>
+    </div></div>
+  `;
+}
+
+function pageBookings(){
+  const all = store.bookings.filter(b=>b.status!=='cancelled').slice().reverse();
+  app.innerHTML = `
+    <button class="back" onclick="location.hash='#/'">${I.chev} الرئيسية</button>
+    <h2 class="title">حجوزاتي</h2>
+    <p class="sub">محفوظة على جهازك</p>
+    ${all.length===0 ? `<div class="empty">${I.ticket}<br>مفيش حجوزات لسه.<br>احجز أول رحلة من الرئيسية.</div>` : ''}
+    ${all.map(b=>{
+      const p = findPoint(b.pointId);
+      return `<div class="card booking-card">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+          <h4>${p.name} — ${b.typeName}</h4>
+          ${b.status==='confirmed' ? `<span class="badge ok">${I.check} مؤكد</span>` : `<span class="badge">${I.clock} مستني الدفع</span>`}
+        </div>
+        <div class="bm">
+          <span>${I.clock} ${b.dateText} — ${b.startText}</span>
+          <span>${I.wallet} ${b.price} جنيه</span>
+        </div>
+        <div class="actions">
+          <button class="btn ghost" onclick="location.hash='#/msg/${b.id}'">شوف مسج الحجز</button>
+          ${b.status!=='confirmed' ? `<button class="btn" onclick="location.hash='#/pay/${b.id}'">كمّل الدفع</button>` : ''}
+          <button class="linkbtn" data-cancel="${b.id}">إلغاء</button>
+        </div>
+      </div>`;
+    }).join('')}
+  `;
+  app.querySelectorAll('[data-cancel]').forEach(b=>{
+    b.onclick = ()=>{
+      const list = store.bookings;
+      const i = list.findIndex(x=>x.id===b.dataset.cancel);
+      if(i>=0){ list[i].status='cancelled'; store.bookings = list; }
+      pageBookings();
+    };
+  });
+}
+
+/* ---------- الإدارة والسواق ---------- */
+let adminQ = '';
+function pageAdmin(){
+  const drivers = store.drivers, cars = store.cars, mode = store.settings.payMode==='now' ? 'now' : 'later';
+  const q = adminQ.trim();
+  const found = q ? store.users.filter(u=>u.name.includes(q)||u.phone.includes(q)) : [];
+  app.innerHTML = `
+    <button class="back" onclick="location.hash='#/'">${I.chev} الرئيسية</button>
+    <h2 class="title">الإدارة</h2>
+    <div class="card">
+      <h3 style="font-size:15px;font-weight:800">طريقة الدفع</h3>
+      <div class="chip-row">
+        <button class="chip ${mode==='later'?'on':''}" data-mode="later">احجز وبعدين ادفع</button>
+        <button class="chip ${mode==='now'?'on':''}" data-mode="now">ادفع على طول</button>
+      </div>
+    </div>
+    <div class="card">
+      <input id="aSearch" type="text" placeholder="ابحث عن شخص بالاسم أو الرقم" value="${esc(adminQ)}">
+      ${q && !found.length ? `<p class="sub" style="margin-top:10px">مفيش حد مسجل بالاسم ده.</p>` : ''}
+      ${found.map(u=>{
+        const isD = drivers.some(d=>d.phone===u.phone);
+        return `<div class="kv" style="align-items:center;position:relative"><span class="k" style="color:var(--ink)">${esc(u.name)}${isD?vbadge():''} <small style="direction:ltr;display:inline-block;color:var(--muted)">${esc(u.phone)}</small></span>
+          <button class="dots" data-dots="${esc(u.phone)}" aria-label="خيارات">${I.dots}</button>
+          <div class="pmenu" id="pm-${esc(u.phone)}" hidden>${isD ? `<button data-unmk="${esc(u.phone)}">إلغاء السواق</button>` : `<button data-mk="${esc(u.phone)}">تعيينه سواق</button>`}</div></div>`;
+      }).join('')}
+    </div>
+    <h3 style="font-size:15px;font-weight:800;margin:6px 0 10px">السواقين (${drivers.length})</h3>
+    ${drivers.length===0 ? `<div class="empty">${I.steer}<br>لسه مفيش سواقين.</div>` : ''}
+    ${drivers.map(d=>{
+      const mine = cars.filter(c=>c.driverId===d.id);
+      return `<div class="card booking-card">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+          <h4>${esc(d.name)}${vbadge()}</h4>
+          <span class="bm" style="margin:0;direction:ltr">${esc(d.phone)}</span>
+        </div>
+        ${mine.map(c=>{const p=findPoint(c.pointId);return `<div class="kv"><span class="k">${I.car} ${esc(c.desc)}</span><span class="v">${p?p.name:''} — ${c.seats} كراسي — ${esc(c.confirmBy)}</span></div><div class="actions" style="margin:0 0 8px"><button class="btn ghost" data-copylink="${c.id}">${I.copy} انسخ لينك العربية</button></div>`}).join('')}
+        <div class="two-col" style="margin-top:10px">
+          <input data-f="desc" data-d="${d.id}" type="text" placeholder="العربية (نوع ورقم)">
+          <input data-f="seats" data-d="${d.id}" type="tel" inputmode="numeric" placeholder="عدد الكراسي">
+          <select data-f="point" data-d="${d.id}">${POINTS.map(p=>`<option value="${p.id}">${p.name}</option>`).join('')}</select>
+          <input data-f="confirm" data-d="${d.id}" type="time" title="معاد تأكيد الحجز">
+        </div>
+        <div class="actions">
+          <button class="btn" data-addcar="${d.id}">${I.plus} ضيف العربية</button>
+          <button class="btn ghost" onclick="location.hash='#/driver/${d.id}'">صفحة السواق</button>
+          <button class="linkbtn" data-del-driver="${d.id}">امسح</button>
+        </div>
+      </div>`;
+    }).join('')}
+  `;
+  app.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{ store.settings = {...store.settings, payMode:b.dataset.mode}; pageAdmin(); });
+  const s = document.getElementById('aSearch');
+  s.oninput = ()=>{ adminQ = s.value; const pos = s.selectionStart; pageAdmin(); const n=document.getElementById('aSearch'); n.focus(); n.setSelectionRange(pos,pos); };
+  wireCopy();
+  app.querySelectorAll('[data-dots]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); const m=document.getElementById('pm-'+b.dataset.dots); const open=m.hidden; app.querySelectorAll('.pmenu').forEach(x=>x.hidden=true); m.hidden=!open; });
+  app.querySelectorAll('[data-unmk]').forEach(b=>b.onclick=()=>{ const ph=b.dataset.unmk; const d=store.drivers.find(x=>x.phone===ph); if(d){ store.cars=store.cars.filter(c=>c.driverId!==d.id); store.drivers=store.drivers.filter(x=>x.id!==d.id);} pageAdmin(); });
+  app.querySelectorAll('[data-mk]').forEach(b=>b.onclick=()=>{
+    const u = store.users.find(x=>x.phone===b.dataset.mk); if(!u) return;
+    store.drivers = store.drivers.concat([{id:'D'+Date.now().toString(36).toUpperCase(), name:u.name, phone:u.phone, createdAt:Date.now()}]);
+    pageAdmin();
+  });
+  app.querySelectorAll('[data-addcar]').forEach(b=>b.onclick=()=>{
+    const id = b.dataset.addcar, g = f=>app.querySelector(`[data-f="${f}"][data-d="${id}"]`);
+    const desc = g('desc').value.trim(), seats = parseInt(g('seats').value,10), conf = g('confirm').value;
+    let ok = true;
+    [[g('desc'),desc.length<2],[g('seats'),!(seats>0)],[g('confirm'),!conf]].forEach(([el,bad])=>{ el.classList.toggle('err',bad); if(bad) ok=false; });
+    if(!ok) return;
+    store.cars = store.cars.concat([{id:'C'+Date.now().toString(36).toUpperCase(), driverId:id, pointId:g('point').value, desc, seats, confirmBy:fmtTime(conf), createdAt:Date.now()}]);
+    pageAdmin();
+  });
+  app.querySelectorAll('[data-del-driver]').forEach(b=>b.onclick=()=>{
+    const id=b.dataset.delDriver; store.drivers = store.drivers.filter(d=>d.id!==id); store.cars = store.cars.filter(c=>c.driverId!==id); pageAdmin();
+  });
+}
+
+function pageDriver(id){
+  const d = store.drivers.find(x=>x.id===id);
+  if(!d) return pageAdmin();
+  const mine = store.cars.filter(c=>c.driverId===d.id);
+  app.innerHTML = `
+    <button class="back" onclick="location.hash='#/admin'">${I.chev} الإدارة</button>
+    <div class="card">
+      <div style="display:flex;align-items:center;gap:12px">
+        <div class="point-ic">${I.steer}</div>
+        <div style="flex:1"><h3 style="font-size:17px;font-weight:800">${esc(d.name)}${vbadge()}</h3>
+          <div class="bm" style="direction:ltr;justify-content:flex-end">${esc(d.phone)}</div></div>
+        <a class="iconbtn" style="background:var(--brand)" href="tel:${esc(d.phone)}">${I.phoneCall}</a>
+      </div>
+    </div>
+    ${mine.length===0 ? `<div class="empty">${I.car}<br>لسه مفيش عربية متضافة ليك.</div>` : ''}
+    ${mine.map(c=>{
+      const p = findPoint(c.pointId);
+      const riders = store.bookings.filter(b=>b.carId===c.id && b.status!=='cancelled');
+      return `<div class="card">
+        <h3 style="font-size:16px;font-weight:800">${I.car} ${esc(c.desc)}</h3>
+        <div class="bm" style="font-size:12.5px;color:var(--muted)">
+          <span>${I.pin} ${p?p.name:''}</span><span>${I.clock} تأكيد قبل ${esc(c.confirmBy)}</span><span>${I.user} ${riders.length}/${c.seats}</span></div>
+        <div class="actions" style="margin-top:10px"><button class="btn ghost" data-copylink="${c.id}">${I.copy} انسخ لينك العربية</button></div>
+        <div class="note" style="margin-top:10px">${I.pin} مكان العربية: الراكبين المحجوزين على العربية دي بس هيشوفوه وقت الرحلة. الخريطة محتاجة السيرفر ومشاركة GPS من تليفونك، ولسه متفعلتش.</div>
+      </div>
+      ${riders.length===0 ? `<div class="empty" style="padding:14px 0">مفيش حد حاجز على العربية دي لسه.</div>` : ''}
+      ${riders.map(b=>`<div class="card booking-card">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+          <h4>${esc(b.name)}</h4>
+          ${b.status==='confirmed' ? `<span class="badge ok">${I.check} دفع</span>` : `<span class="badge">${I.clock} مستني الدفع</span>`}
+        </div>
+        <div class="bm"><span>${I.pin} ${p?p.name:''}</span><span>${I.ticket} ${esc(b.typeName)}</span><span>${I.clock} ${esc(b.dateText)} — ${esc(b.startText)}${b.endText?' إلى '+esc(b.endText):''}</span></div>
+        ${b.branch?`<div class="bm"><span>${I.user} ${esc(b.branch)}</span></div>`:''}
+        <div class="actions"><a class="btn" style="text-decoration:none" href="tel:${esc(b.phone)}">${I.phoneCall} <span style="direction:ltr">${esc(b.phone)}</span></a></div>
+      </div>`).join('')}`;
+    }).join('')}
+  `;
+  wireCopy();
+}
+
+/* ---------- التوجيه ---------- */
+function route(){
+  const h = location.hash.replace(/^#\/?/,'');
+  const seg = h.split('/').filter(Boolean);
+  document.querySelectorAll('.cta-bar').forEach(e=>e.remove());
+  if(seg[0]==='car' && seg[1]) pageCar(seg[1]);
+  else if(seg[0]==='register') pageRegister(seg[1], seg[2]);
+  else if(seg[0]==='type' && seg[1]) pageType(seg[1]);
+  else if(seg[0]==='form' && seg[1] && seg[2]) pageForm(seg[1], seg[2]);
+  else if(seg[0]==='msg' && seg[1]) pageMsg(seg[1]);
+  else if(seg[0]==='pay' && seg[1]) pagePay(seg[1]);
+  else if(seg[0]==='done' && seg[1]) pageDone(seg[1]);
+  else if(seg[0]==='admin') pageAdmin();
+  else if(seg[0]==='driver' && seg[1]) pageDriver(seg[1]);
+  else if(seg[0]==='bookings') pageBookings();
+  else pagePoints();
+  window.scrollTo(0,0);
+}
+document.getElementById('logo').innerHTML = I.car;
+document.getElementById('adminBtn').innerHTML = I.gear;
+document.getElementById('adminBtn').onclick = ()=>{ location.hash = '#/admin'; };
+document.getElementById('myBookingsBtn').innerHTML = I.ticket;
+document.getElementById('myBookingsBtn').onclick = ()=>{ location.hash = '#/bookings'; };
+window.addEventListener('hashchange', route);
+
+route();
+</script>
+</body>
+</html>

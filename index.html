@@ -221,6 +221,8 @@ body.hascta .nav{display:none}
 .upsq.big{width:96px;height:96px}
 /* شاشة الدخول: ملء الشاشة بدون هيدر، نفس تركيب akla */
 .authv header.top,.authv .nav,.authv .cta-bar{display:none!important}
+.fullv header.top,.fullv .nav{display:none!important}
+.fullv main{padding-top:14px}
 .authv main{padding:0}
 .aw{max-width:370px;margin:0 auto;padding:28px 16px 40px;direction:rtl}
 .ab1,.ab2{background:#fff;border:1px solid #dbdbdb;border-radius:6px;padding:22px 34px;text-align:center}
@@ -377,8 +379,8 @@ function pagePoints(){
   app.innerHTML = `
     <h2 class="title">رايح شبين الكوم؟</h2>
     <p class="sub">اختار هتركب منين، وحدد ذهاب ولا عودة، واملأ مسج الحجز.</p>
-    ${s.rows.length?`<div class="card">
-      <h3 style="font-size:15px;font-weight:800;display:flex;align-items:center;gap:6px">${I.clock} ${esc(s.title)}</h3>
+    ${s.rows.length?`<div class="card" style="cursor:pointer" onclick="location.hash='#/week'">
+      <h3 style="font-size:15px;font-weight:800;display:flex;align-items:center;gap:6px">${I.clock} ${esc(s.title)}<span class="chev" style="margin-inline-start:auto">${I.chev}</span></h3>
       ${s.rows.map(r=>`<div class="kv"><span class="k" style="color:var(--ink);font-weight:700">${esc(r.place)}</span><span class="v">${esc(r.days)}</span></div>`).join('')}
     </div>`:''}
     ${pts.length===0?`<div class="empty">${I.pin}<br>لسه مفيش نقط متاحة دلوقتي.<br>الإدارة بتضيف عربيات جديدة على مدار الأسبوع.</div>`:''}
@@ -395,6 +397,16 @@ function pagePoints(){
   `;
 }
 
+function pageWeek(){
+  const s = getSchedule(), pts = allPoints();
+  app.innerHTML = `
+    <button class="back" onclick="location.hash='#/'">${I.chev} الرئيسية</button>
+    <h2 class="title">${esc(s.title)}</h2>
+    <p class="sub">اضغط على المكان اللي هتركب منه</p>
+    ${s.rows.map(r=>{ const m = pts.find(p=>r.place.includes(p.name)); return `<div class="card point-card" ${m?`onclick="location.hash='#/form/${m.id}'"`:''}><div class="point-ic">${I.pin}</div><div><h3>${esc(r.place)}</h3><div class="meta">${esc(r.days)}</div></div>${m?`<span class="chev">${I.chev}</span>`:''}</div>`; }).join('')}
+    ${s.rows.length===0?`<div class="empty">${I.clock}<br>مفيش جدول متضاف لسه.</div>`:''}
+  `;
+}
 const seatsLeft = c => c.seats - store.bookings.filter(b=>b.carId===c.id && b.status!=='cancelled' && b.status!=='rejected').length;
 const pickCar = pid => store.cars.filter(c=>c.pointId===pid && seatsLeft(c)>0).sort((a,b)=>String(a.dateISO||'9999').localeCompare(String(b.dateISO||'9999')))[0] || null;
 const carPrice = (c,type) => { const v = c && c.prices && Number(c.prices[type]); return v>0 ? v : TYPES[type].price; };
@@ -527,7 +539,7 @@ function pageForm(pid, cid){
     const id = 'B' + Date.now().toString(36).toUpperCase();
     const all = store.bookings;
     all.push({
-      id, pointId: pid, carId: cid, confirmBy: c.confirmBy,
+      id, pointId: pid, carId: c.id, confirmBy: c.confirmBy,
       type: curType, typeName: t.name, price: carPrice(c,curType),
       dateISO, dateText: fmtDate(dateISO),
       name, phone, branch,
@@ -708,11 +720,13 @@ async function authInit(){
     fbAuth.onAuthStateChanged(u=>{ authUser = u; authReady = true; route(); });
   }catch(e){ authReady = true; route(); }
 }
+let profileReady = !AUTH_ON;
+const needsProfile = () => AUTH_ON && authReady && !!authUser && profileReady && !store.user && !isAdminUser() && !window.__su;
 const isAdminUser = () => !!(authUser && ADMIN_EMAIL && authUser.email && authUser.email.toLowerCase()===ADMIN_EMAIL.toLowerCase());
 function authWait(){ app.innerHTML = '<div class="empty">'+I.clock+'<br>ثواني...</div>'; }
 function pageLogin(pid, cid, mode){
   if(authUser){
-    if(AUTH_ON && !store.user && mode!=='gsetup'){ return pageGSetup(); }
+    if(needsProfile()){ return pageGSetup(); }
     location.hash = pid ? (cid&&cid!=='undefined' ? `#/form/${pid}/${cid}` : `#/form/${pid}`) : '#/'; return;
   }
   const up = mode==='up';
@@ -750,16 +764,19 @@ function pageLogin(pid, cid, mode){
         if(name.length<2) return fail('اكتب اسمك.');
         if(!/^01[0-9]{9}$/.test(phone)) return fail('رقم الموبايل لازم يكون 11 رقم ويبدأ بـ 01.');
         const photo = await readPhoto(document.getElementById('lPhoto').files[0]);
+        window.__su = 1;
         const cr = await fbAuth.createUserWithEmailAndPassword(mail, pass);
         try{ await cr.user.updateProfile({displayName:name}); }catch(e){}
         const me = {name, phone, branch, email:mail, photo};
         store.user = me;
         if(!store.users.some(u=>u.phone===phone)) store.users = store.users.concat([{...me, createdAt:Date.now()}]);
+        window.__su = 0;
       } else {
         await fbAuth.signInWithEmailAndPassword(mail, pass);
       }
       if(next) location.hash = '#/form/'+next;
     }catch(e){
+      window.__su = 0;
       const c = e && e.code || '';
       fail(c.includes('email-already')?'الإيميل ده متسجل قبل كده، اختار «تسجيل دخول».':c.includes('weak')?'الباسورد ضعيف.':(c.includes('wrong')||c.includes('invalid')||c.includes('user-not-found'))?'الإيميل أو الباسورد غلط.':'حصلت مشكلة. جرّب تاني.');
     }
@@ -1118,7 +1135,7 @@ async function adminCreateAccount(acc){
     try{ await cr.user.updateProfile({displayName:acc.name}); }catch(e){}
     const uid = cr.user.uid;
     await tmp.auth().signOut();
-    await firebase.firestore().collection('ar_users').doc(uid).set({uid, name:acc.name, phone:acc.phone, email:acc.email, branch:acc.branch, photo:acc.photo, createdAt:Date.now()});
+    await fdb.collection('ar_users').doc(uid).set({uid, name:acc.name, phone:acc.phone, email:acc.email, branch:acc.branch, photo:acc.photo, createdAt:Date.now()});
     return true;
   }catch(e){
     const c = e && e.code || '';
@@ -1366,7 +1383,7 @@ function updateNav(){
     `<a href="#/bookings" class="${seg==='bookings'||seg==='msg'||seg==='pay'||seg==='done'?'on':''}">${I.ticket}<span>حجوزاتي</span></a>` +
     (myDrv && !showAdmin ? `<a href="#/driver/${myDrv.id}" class="${seg==='driver'?'on':''}">${I.steer}<span>عربيتي</span></a>` : '') +
     (showAdmin ? `<a href="#/admin" class="${seg==='admin'||seg==='driver'?'on':''}">${I.user}<span>الإدارة</span></a>` : '');
-  nav.style.display = (seg==='login'||seg==='register') ? 'none' : '';
+  nav.style.display = (seg==='login'||seg==='register'||seg==='week'||seg==='form') ? 'none' : '';
   document.body.classList.toggle('hascta', !!document.querySelector('.cta-bar'));
 }
 
@@ -1382,13 +1399,15 @@ function route(){
   else if(seg[0]==='msg' && seg[1]) pageMsg(seg[1]);
   else if(seg[0]==='pay' && seg[1]) pagePay(seg[1]);
   else if(seg[0]==='done' && seg[1]) pageDone(seg[1]);
+  else if(seg[0]==='week') pageWeek();
   else if(seg[0]==='settings') pageSettings();
   else if(seg[0]==='admin') pageAdmin();
   else if(seg[0]==='acar' && seg[1]) pageAdminCar(seg[1]);
   else if(seg[0]==='driver' && seg[1]) pageDriver(seg[1]);
   else if(seg[0]==='bookings') pageBookings();
   else pagePoints();
-  document.body.classList.toggle('authv', seg[0]==='login' || seg[0]==='register' || (AUTH_ON && authUser && !store.user && authReady));
+  document.body.classList.toggle('fullv', seg[0]==='week' || seg[0]==='form');
+  document.body.classList.toggle('authv', seg[0]==='login' || seg[0]==='register' || needsProfile());
   addReminder();
   updateNav();
   window.scrollTo(0,0);
@@ -1399,6 +1418,7 @@ document.getElementById('adminBtn').onclick = ()=>{ location.hash = '#/admin'; }
 document.getElementById('myBookingsBtn').innerHTML = I.ticket;
 document.getElementById('myBookingsBtn').onclick = ()=>{ location.hash = '#/bookings'; };
 window.addEventListener('hashchange', route);
+setInterval(()=>{ if(location.hash.indexOf('#/bookings')===0 && Object.keys(LIVE).length) pageBookings(); }, 20000);
 
 authInit();
 route();

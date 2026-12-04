@@ -1022,13 +1022,13 @@ function pageBookings(){
         </div>
         <div class="bm">
           <span>${I.clock} ${b.dateText} — ${b.startText}</span>
-          <span>${I.wallet} ${b.price} جنيه</span>
+          <span>${I.wallet} ${b.price} جنيه</span>${b.confirmBy&&b.status!=='confirmed'?`<span>${I.clock} تأكيد الحجز قبل ${esc(b.confirmBy)}</span>`:''}
         </div>
         ${tripPhase(b)==='past' ? (b.rating ? `<div class="rated">${I.star} قيّمت السواق ${b.rating} من 5</div>` : `<div class="rate" data-rate-for="${b.id}"><div class="rt">قيّم السواق</div><div class="stars">${[1,2,3,4,5].map(n=>`<button class="star" data-star="${n}" aria-label="${n}">${I.star}</button>`).join('')}</div></div>`) : ''}
         ${liveCard(b)}
         <div class="actions">
           <button class="btn ghost" onclick="location.hash='#/msg/${b.id}'">شوف مسج الحجز</button>
-          ${(b.status==='draft'||b.status==='rejected') ? `<button class="btn" onclick="location.hash='#/pay/${b.id}'">${b.status==='rejected'?'ارفع تحويل جديد':'كمّل الدفع'}</button>` : ''}
+          ${(b.status==='draft'||b.status==='rejected') ? `<button class="btn" onclick="location.hash='#/pay/${b.id}'">${b.status==='rejected'?'ارفع تحويل جديد':'ادفع دلوقتي عشان الحجز يتأكد'}</button>` : ''}
           <button class="linkbtn" data-cancel="${b.id}">إلغاء</button>
         </div>
       </div>`;

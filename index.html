@@ -444,7 +444,8 @@ function pageRegister(pid, tid){
     const me = {name, phone, branch, photo};
     store.user = me;
     if(!store.users.some(u=>u.phone===phone)) store.users = store.users.concat([{...me, createdAt:Date.now()}]);
-    location.hash = (pid&&tid&&p&&t) ? `#/form/${pid}/${tid}` : '#/';
+    const nx = sessionStorage.getItem('arNext'); sessionStorage.removeItem('arNext');
+    location.hash = (nx && nx.startsWith('#/pay/')) ? nx : (pid&&tid&&p&&t) ? `#/form/${pid}/${tid}` : '#/';
   };
 }
 
@@ -551,9 +552,13 @@ function pageMsg(id){
   document.getElementById('payBtn').onclick = ()=>{ location.hash = '#/pay/' + id; };
 }
 
+const signedUp = () => (!AUTH_ON || !!authUser) && !!store.user;
 function pagePay(id){
   const b = store.bookings.find(x=>x.id===id);
   if(!b) return pagePoints();
+  if(AUTH_ON && !authReady) return authWait();
+  if(!signedUp()){ sessionStorage.setItem('arNext','#/pay/'+id); location.hash = AUTH_ON ? '#/login' : `#/register/${b.pointId}/${b.carId}`; return; }
+  if(store.user.phone!==b.phone){ location.hash='#/bookings'; return; }
   if(b.status==='confirmed'||b.status==='review'){ location.hash = '#/done/'+id; return; }
   app.innerHTML = `
     <h2 class="title">الدفع — فودافون كاش</h2>
@@ -601,6 +606,7 @@ function pagePay(id){
     rd.readAsDataURL(f);
   };
   document.getElementById('confirmBtn').onclick = ()=>{
+    if(!signedUp()){ toast('سجّل الأول عشان تأكد الدفع'); sessionStorage.setItem('arNext','#/pay/'+id); location.hash = AUTH_ON ? '#/login' : `#/register/${b.pointId}/${b.carId}`; return; }
     if(!shotData){ const f=document.getElementById('fShot'); f.classList.add('err'); f.focus(); toast('ارفع سكرين شوت التحويل الأول'); return; }
     const snd = document.getElementById('fSender').value.replace(/\D/g,'');
     if(!/^01\d{9}$/.test(snd)){ const f=document.getElementById('fSender'); f.classList.add('err'); f.focus(); toast('اكتب رقم فودافون كاش اللي حولت منه (١١ رقم)'); return; }

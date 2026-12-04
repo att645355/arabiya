@@ -316,7 +316,7 @@ function pagePoints(){
   `;
 }
 
-const seatsLeft = c => c.seats - store.bookings.filter(b=>b.carId===c.id && b.status!=='cancelled').length;
+const seatsLeft = c => c.seats - store.bookings.filter(b=>b.carId===c.id && b.status!=='cancelled' && b.status!=='rejected').length;
 function pageType(pid){
   const p = findPoint(pid);
   if(!p) return pagePoints();
@@ -509,7 +509,7 @@ function pageMsg(id){
 function pagePay(id){
   const b = store.bookings.find(x=>x.id===id);
   if(!b) return pagePoints();
-  if(b.status==='confirmed'){ location.hash = '#/done/'+id; return; }
+  if(b.status==='confirmed'||b.status==='review'){ location.hash = '#/done/'+id; return; }
   app.innerHTML = `
     <h2 class="title">الدفع — فودافون كاش</h2>
     <p class="sub">آخر خطوة قبل تأكيد الحجز</p>
@@ -520,24 +520,44 @@ function pagePay(id){
       <ol class="steps">
         <li><span class="n">1</span> افتح فودافون كاش من تليفونك أو اطلب *9#</li>
         <li><span class="n">2</span> حوّل ${b.price} جنيه على الرقم اللي فوق</li>
-        <li><span class="n">3</span> اكتب رقم عملية التحويل هنا، وحجزك يتأكد</li>
+        <li><span class="n">3</span> صوّر شاشة التحويل وارفعها هنا، والإدارة تراجعها وتأكد حجزك</li>
       </ol>
-      <label for="fRef">رقم عملية التحويل</label>
+      <label for="fShot">سكرين شوت التحويل</label>
+      <input id="fShot" type="file" accept="image/*">
+      <img id="shotPrev" alt="" style="display:none;max-width:100%;max-height:260px;margin-top:10px;border-radius:12px;border:1px solid #d9dde6">
+      <label for="fRef">رقم عملية التحويل (اختياري)</label>
       <input id="fRef" type="tel" inputmode="numeric" placeholder="مثال: 241204XXXX">
     </div>
+    ${b.status==='rejected' ? '<div class="note" style="border-color:#e0a0a0">الإدارة رفضت التحويل السابق. ارفع سكرين شوت واضح للتحويل.</div>' : ''}
     <div class="note">لو التحويل متعملش خلال ساعة من الحجز، الحجز بيتلغي لوحده.</div>
     <div class="cta-bar"><div class="cta-inner">
       <button class="btn" id="confirmBtn">${I.check} أكّد الحجز</button>
     </div></div>
   `;
+  let shotData = '';
+  document.getElementById('fShot').onchange = e=>{
+    const f = e.target.files[0]; if(!f) return;
+    const rd = new FileReader();
+    rd.onload = ()=>{
+      const im = new Image();
+      im.onload = ()=>{
+        const k = Math.min(1, 900/Math.max(im.width, im.height));
+        const cv = document.createElement('canvas'); cv.width = Math.round(im.width*k); cv.height = Math.round(im.height*k);
+        cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);
+        shotData = cv.toDataURL('image/jpeg',0.6);
+        const pv = document.getElementById('shotPrev'); pv.src = shotData; pv.style.display='block';
+        document.getElementById('fShot').classList.remove('err');
+      };
+      im.src = rd.result;
+    };
+    rd.readAsDataURL(f);
+  };
   document.getElementById('confirmBtn').onclick = ()=>{
-    const ref = document.getElementById('fRef').value.trim();
-    if(ref.length < 4){ const f=document.getElementById('fRef'); f.classList.add('err'); f.focus(); return; }
+    if(!shotData){ const f=document.getElementById('fShot'); f.classList.add('err'); f.focus(); toast('ارفع سكرين شوت التحويل الأول'); return; }
     const all = store.bookings;
     const i = all.findIndex(x=>x.id===id);
-    all[i].status = 'confirmed'; all[i].ref = ref;
-    all[i].code = 'SH-' + String(Math.abs([...id].reduce((a,c)=>a*33+c.charCodeAt(0),7))%90000+10000);
-    store.bookings = all;
+    all[i].status = 'review'; all[i].ref = document.getElementById('fRef').value.trim(); all[i].shot = shotData; all[i].paidAt = Date.now();
+    try{ store.bookings = all; }catch(e){ toast('الصورة كبيرة، جرّب صورة تانية'); return; }
     location.hash = '#/done/' + id;
   };
 }
@@ -546,6 +566,19 @@ function pageDone(id){
   const b = store.bookings.find(x=>x.id===id);
   if(!b) return pagePoints();
   const p = findPoint(b.pointId);
+  if(b.status==='review'){
+    app.innerHTML = `
+      <div class="done-hero">
+        <div class="done-ic">${I.clock}</div>
+        <h2 class="title">استلمنا التحويل يا ${esc(b.name)}</h2>
+        <p class="sub" style="margin-bottom:0">الإدارة بتراجع سكرين شوت التحويل. أول ما يتأكد هيظهر حجزك «مؤكد» وياخد كود الركوب.</p>
+        <span class="badge" style="margin-top:12px">${I.clock} قيد المراجعة</span>
+      </div>
+      <div class="cta-bar"><div class="cta-inner">
+        <button class="btn ghost" onclick="location.hash='#/bookings'">حجوزاتي</button>
+      </div></div>`;
+    return;
+  }
   const routeTxt = b.type==='go' ? p.name + ' ← شبين الكوم' : b.type==='back' ? 'شبين الكوم ← ' + p.name : p.name + ' ⇄ شبين الكوم';
   app.innerHTML = `
     <div class="done-hero">
@@ -594,6 +627,7 @@ function driverRating(driverId){
 function ratingText(r){ return r ? `${I.star} ${r.avg.toFixed(1)} (${r.n})` : ''; }
 function addReminder(){
   document.querySelectorAll('.remind').forEach(e=>e.remove());
+  if(location.hash.replace(/^#\/?/,'').split('/')[0]!=='bookings') return;
   const soon = store.bookings.filter(b=>tripPhase(b)==='soon');
   if(!soon.length) return;
   const b = soon[0], c = store.cars.find(x=>x.id===b.carId), p = findPoint(b.pointId);
@@ -618,7 +652,7 @@ function pageBookings(){
       return `<div class="card booking-card">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
           <h4>${p.name} — ${b.typeName}</h4>
-          ${b.status==='confirmed' ? `<span class="badge ok">${I.check} مؤكد</span>` : `<span class="badge">${I.clock} مستني الدفع</span>`}
+          ${b.status==='confirmed' ? `<span class="badge ok">${I.check} مؤكد</span>` : b.status==='review' ? `<span class="badge">${I.clock} قيد المراجعة</span>` : b.status==='rejected' ? `<span class="badge" style="color:#b3261e">التحويل اترفض</span>` : `<span class="badge">${I.clock} مستني الدفع</span>`}
         </div>
         <div class="bm">
           <span>${I.clock} ${b.dateText} — ${b.startText}</span>
@@ -627,7 +661,7 @@ function pageBookings(){
         ${tripPhase(b)==='past' ? (b.rating ? `<div class="rated">${I.star} قيّمت السواق ${b.rating} من 5</div>` : `<div class="rate" data-rate-for="${b.id}"><div class="rt">قيّم السواق</div><div class="stars">${[1,2,3,4,5].map(n=>`<button class="star" data-star="${n}" aria-label="${n}">${I.star}</button>`).join('')}</div></div>`) : ''}
         <div class="actions">
           <button class="btn ghost" onclick="location.hash='#/msg/${b.id}'">شوف مسج الحجز</button>
-          ${b.status!=='confirmed' ? `<button class="btn" onclick="location.hash='#/pay/${b.id}'">كمّل الدفع</button>` : ''}
+          ${(b.status==='draft'||b.status==='rejected') ? `<button class="btn" onclick="location.hash='#/pay/${b.id}'">${b.status==='rejected'?'ارفع تحويل جديد':'كمّل الدفع'}</button>` : ''}
           <button class="linkbtn" data-cancel="${b.id}">إلغاء</button>
         </div>
       </div>`;
@@ -660,6 +694,7 @@ function pageAdmin(){
   app.innerHTML = `
     <button class="back" onclick="location.hash='#/'">${I.chev} الرئيسية</button>
     <h2 class="title">الإدارة</h2>
+    ${(()=>{const q=store.bookings.filter(b=>b.status==='review');return `<div class="card"><h3 style="font-size:15px;font-weight:800">طلبات الدفع قيد المراجعة (${q.length})</h3>${q.length===0?'<div class="empty" style="padding:14px 0">مفيش تحويلات مستنية مراجعة.</div>':q.map(b=>{const p=findPoint(b.pointId),c=store.cars.find(x=>x.id===b.carId);return `<div class="booking-card" style="border-top:1px solid #e6e8ee;padding-top:10px;margin-top:10px"><h4>${esc(b.name)} — ${esc(b.phone)}</h4><div class="bm"><span>${I.pin} ${p?p.name:''}</span><span>${I.car} ${c?esc(c.desc):''}</span><span>${I.wallet} ${b.price} جنيه</span><span>${I.clock} ${esc(b.dateText)}</span>${b.ref?`<span>رقم العملية ${esc(b.ref)}</span>`:''}</div>${b.shot?`<img src="${b.shot}" alt="" data-zoom style="width:100%;max-height:300px;object-fit:contain;background:#f1f2f6;border-radius:12px;margin-top:8px">`:''}<div class="actions"><button class="btn" data-ok="${b.id}">${I.check} تأكيد الدفع</button><button class="btn ghost" data-no="${b.id}">رفض</button></div></div>`}).join('')}</div>`})()}
     <div class="card">
       <h3 style="font-size:15px;font-weight:800">طريقة الدفع</h3>
       <div class="chip-row">
@@ -706,6 +741,13 @@ function pageAdmin(){
   s.oninput = ()=>{ adminQ = s.value; const pos = s.selectionStart; pageAdmin(); const n=document.getElementById('aSearch'); n.focus(); n.setSelectionRange(pos,pos); };
   wireCopy();
   app.querySelectorAll('[data-dots]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); const m=document.getElementById('pm-'+b.dataset.dots); const open=m.hidden; app.querySelectorAll('.pmenu').forEach(x=>x.hidden=true); m.hidden=!open; });
+  app.querySelectorAll('[data-ok],[data-no]').forEach(btn=>btn.onclick=()=>{
+    const id = btn.dataset.ok||btn.dataset.no, all = store.bookings, i = all.findIndex(x=>x.id===id); if(i<0) return;
+    if(btn.dataset.ok){ all[i].status='confirmed'; all[i].code='SH-'+String(Math.abs([...id].reduce((a,c)=>a*33+c.charCodeAt(0),7))%90000+10000); }
+    else { all[i].status='rejected'; }
+    store.bookings = all; pageAdmin(); toast(btn.dataset.ok?'اتأكد الحجز':'اترفض التحويل');
+  });
+  app.querySelectorAll('[data-zoom]').forEach(im=>im.onclick=()=>{ im.style.maxHeight = im.style.maxHeight==='none' ? '300px' : 'none'; });
   app.querySelectorAll('[data-unmk]').forEach(b=>b.onclick=()=>{ const ph=b.dataset.unmk; const d=store.drivers.find(x=>x.phone===ph); if(d){ store.cars=store.cars.filter(c=>c.driverId!==d.id); store.drivers=store.drivers.filter(x=>x.id!==d.id);} pageAdmin(); });
   app.querySelectorAll('[data-mk]').forEach(b=>b.onclick=()=>{
     const u = store.users.find(x=>x.phone===b.dataset.mk); if(!u) return;
@@ -743,7 +785,7 @@ function pageDriver(id){
     ${mine.length===0 ? `<div class="empty">${I.car}<br>لسه مفيش عربية متضافة ليك.</div>` : ''}
     ${mine.map(c=>{
       const p = findPoint(c.pointId);
-      const riders = store.bookings.filter(b=>b.carId===c.id && b.status!=='cancelled');
+      const riders = store.bookings.filter(b=>b.carId===c.id && b.status!=='cancelled' && b.status!=='rejected');
       return `<div class="card">
         <h3 style="font-size:16px;font-weight:800">${I.car} ${esc(c.desc)}</h3>
         <div class="bm" style="font-size:12.5px;color:var(--muted)">

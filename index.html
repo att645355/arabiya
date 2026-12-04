@@ -574,19 +574,10 @@ function pageForm(pid, cid){
     <div class="card">
       <div class="kv"><span class="k">الاسم</span><span class="v">${esc(me.name)}</span></div>
       <div class="kv"><span class="k">رقم الموبايل</span><span class="v" style="direction:ltr">${esc(me.phone)}</span></div>
-      ${me.branch ? `<div class="kv"><span class="k">العنوان أو الفرع</span><span class="v">${esc(me.branch)}</span></div>` : ''}
-      <label for="fDate">اليوم والتاريخ</label>
-      <input id="fDate" type="date" value="${c.dateISO||iso}" ${c.dateISO?'disabled':''}>
-      <div class="two-col">
-        <div>
-          <label for="fStart">هتبدأ الساعة كام</label>
-          <input id="fStart" type="time">
-        </div>
-        <div>
-          <label for="fEnd">هتخلص الساعة كام <small id="endHint">(اختياري)</small></label>
-          <input id="fEnd" type="time">
-        </div>
-      </div>
+      ${c.dateISO?`<div class="kv"><span class="k">اليوم</span><span class="v">${carDate(c)}</span></div>`:''}
+      ${c.departAt?`<div class="kv"><span class="k">ميعاد العربية</span><span class="v">${esc(c.departAt)}</span></div>`:''}
+      <label for="fBranch">العنوان أو الفرع</label>
+      <input id="fBranch" type="text" value="${esc(me.branch||'')}" placeholder="اكتب العنوان أو الفرع" autocomplete="off">
     </div>
     <div class="cta-bar"><div class="cta-inner">
       <button class="btn" id="nextBtn">تأكيد الحجز</button>
@@ -594,11 +585,10 @@ function pageForm(pid, cid){
   `;
   document.getElementById('nextBtn').onclick = ()=>{
     if(bookClosed(c)){ toast('الحجز على العربية دي اتقفل'); return; }
-    const dateISO = document.getElementById('fDate').value || iso;
-    const start = document.getElementById('fStart').value;
-    const end = document.getElementById('fEnd').value;
-    if(!start){ document.getElementById('fStart').classList.add('err'); return; }
-    const {name, phone, branch} = me;
+    const dateISO = c.dateISO || iso;
+    const branch = document.getElementById('fBranch').value.trim();
+    const start = '', end = '';
+    const {name, phone} = me;
     const t = TYPES[curType];
     const id = 'B' + Date.now().toString(36).toUpperCase();
     const all = store.bookings;
@@ -607,7 +597,7 @@ function pageForm(pid, cid){
       type: curType, typeName: t.name, price: carPrice(c,curType),
       dateISO, dateText: fmtDate(dateISO),
       name, phone, branch, ownerUid: (authUser?authUser.uid:''), driverUid: (c.driverId||''),
-      startText: fmtTime(start), endText: end ? fmtTime(end) : '',
+      startText: c.departAt || c.confirmBy || '', endText: '',
       status:'draft', ref:'', createdAt: Date.now()
     });
     store.bookings = all;
@@ -617,7 +607,6 @@ function pageForm(pid, cid){
     ch.onclick = ()=>{
       curType = ch.dataset.type;
       app.querySelectorAll('#typeChips .chip').forEach(x=>x.classList.toggle('on', x===ch));
-      document.getElementById('endHint').textContent = curType==='go' ? '(اختياري)' : '';
     };
   });
 }

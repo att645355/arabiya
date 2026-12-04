@@ -971,7 +971,7 @@ const authLogo = () => `<div class="alogo"><span class="logo">${I.car}</span><b>
 /* ---------- تذكير + تقييم ---------- */
 function carTimeMs(b){
   const c = store.cars.find(x=>x.id===b.carId); if(!c||!b.dateISO) return null;
-  const m = String(c.confirmBy||'').match(/(\d+):(\d+)\s*(\S)/); if(!m) return null;
+  const m = String(c.departAt || c.confirmBy || '').match(/(\d+):(\d+)\s*(\S)/); if(!m) return null;
   let h = +m[1]%12; if(m[3]==='م') h+=12;
   const d = new Date(b.dateISO+'T00:00:00'); d.setHours(h,+m[2],0,0); return d.getTime();
 }

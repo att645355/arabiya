@@ -1173,7 +1173,7 @@ async function adminCreateAccount(acc){
     try{ await cr.user.updateProfile({displayName:acc.name}); }catch(e){}
     const uid = cr.user.uid;
     await tmp.auth().signOut();
-    await fdb.collection('ar_users').doc(uid).set({uid, name:acc.name, phone:acc.phone, email:acc.email, branch:acc.branch, photo:acc.photo, createdAt:Date.now()});
+    fdb.collection('ar_users').doc(uid).set({uid, name:acc.name, phone:acc.phone, email:acc.email, branch:acc.branch, photo:acc.photo, createdAt:Date.now()}).catch(fsErr);
     return true;
   }catch(e){
     const c = e && e.code || '';

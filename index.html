@@ -178,6 +178,15 @@ input[type=tel]{direction:ltr;text-align:right}
   padding:10px 18px;border-radius:99px;z-index:50;
   box-shadow:0 8px 20px rgba(23,35,59,.3);
 }
+.remind{display:flex;gap:10px;align-items:center;background:#fff4dc;border:1px solid #f2c566;color:#5b3b00;border-radius:14px;padding:12px 14px;margin:0 0 12px;font-size:13.5px;line-height:1.6;cursor:pointer}
+.remind svg{width:24px;height:24px;flex:none;color:#d68a00}
+.rate{margin:10px 0 4px;padding:10px 12px;border:1px dashed var(--line,#d9dde6);border-radius:12px;text-align:center}
+.rate .rt{font-weight:700;font-size:13px;margin-bottom:4px}
+.stars{display:flex;justify-content:center;gap:4px;direction:ltr}
+.star{background:none;border:0;padding:4px;cursor:pointer;color:#d68a00}
+.star svg{width:30px;height:30px}
+.rated{margin:8px 0;font-size:13px;color:var(--muted);display:flex;gap:6px;align-items:center}
+.rated svg{width:18px;height:18px;flex:none;color:#d68a00}
 </style>
 </head>
 <body>
@@ -199,6 +208,8 @@ input[type=tel]{direction:ltr;text-align:right}
 "use strict";
 /* ---------- أيقونات خطية فقط (ممنوع إيموجي) ---------- */
 const I = {
+  star: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.8l2.5 5.1 5.6.8-4 3.9.9 5.6-5-2.6-5 2.6.9-5.6-4-3.9 5.6-.8z"/></svg>',
+  bell: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg>',
   car: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11l1.6-4.2A2 2 0 0 1 8.5 5.5h7a2 2 0 0 1 1.9 1.3L19 11"/><path d="M4 11h16a1 1 0 0 1 1 1v4h-2"/><path d="M3 16H1v-4a1 1 0 0 1 1-1h2"/><circle cx="7.5" cy="16.5" r="1.8"/><circle cx="16.5" cy="16.5" r="1.8"/><path d="M9.3 16.5h5.4"/></svg>',
   pin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-5.6-7-11a7 7 0 0 1 14 0c0 5.4-7 11-7 11z"/><circle cx="12" cy="10" r="2.6"/></svg>',
   clock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
@@ -559,6 +570,42 @@ function pageDone(id){
   `;
 }
 
+
+/* ---------- تذكير + تقييم ---------- */
+function carTimeMs(b){
+  const c = store.cars.find(x=>x.id===b.carId); if(!c||!b.dateISO) return null;
+  const m = String(c.confirmBy||'').match(/(\d+):(\d+)\s*(\S)/); if(!m) return null;
+  let h = +m[1]%12; if(m[3]==='م') h+=12;
+  const d = new Date(b.dateISO+'T00:00:00'); d.setHours(h,+m[2],0,0); return d.getTime();
+}
+function tripPhase(b){
+  if(b.status!=='confirmed') return '';
+  const t = carTimeMs(b); if(t===null) return '';
+  const now = Date.now();
+  if(now>=t-15*60000 && now<t) return 'soon';
+  if(now>=t) return 'past';
+  return '';
+}
+function driverRating(driverId){
+  const cs = store.cars.filter(c=>c.driverId===driverId).map(c=>c.id);
+  const rs = store.bookings.filter(b=>cs.includes(b.carId) && b.rating).map(b=>b.rating);
+  return rs.length ? {avg: rs.reduce((a,x)=>a+x,0)/rs.length, n: rs.length} : null;
+}
+function ratingText(r){ return r ? `${I.star} ${r.avg.toFixed(1)} (${r.n})` : ''; }
+function addReminder(){
+  document.querySelectorAll('.remind').forEach(e=>e.remove());
+  const soon = store.bookings.filter(b=>tripPhase(b)==='soon');
+  if(!soon.length) return;
+  const b = soon[0], c = store.cars.find(x=>x.id===b.carId), p = findPoint(b.pointId);
+  const mins = Math.max(1, Math.round((carTimeMs(b)-Date.now())/60000));
+  const el = document.createElement('div');
+  el.className = 'remind';
+  el.innerHTML = `${I.bell}<div><b>العربية قربت</b><br>${esc(c.desc)} من ${p?p.name:''} بعد ${mins} دقيقة تقريبا. خليك جاهز.</div>`;
+  el.onclick = ()=>{ location.hash='#/bookings'; };
+  app.insertBefore(el, app.firstChild);
+}
+setInterval(()=>{ if(!document.activeElement || document.activeElement.tagName!=='INPUT') addReminder(); }, 30000);
+
 function pageBookings(){
   const all = store.bookings.filter(b=>b.status!=='cancelled').slice().reverse();
   app.innerHTML = `
@@ -577,6 +624,7 @@ function pageBookings(){
           <span>${I.clock} ${b.dateText} — ${b.startText}</span>
           <span>${I.wallet} ${b.price} جنيه</span>
         </div>
+        ${tripPhase(b)==='past' ? (b.rating ? `<div class="rated">${I.star} قيّمت السواق ${b.rating} من 5</div>` : `<div class="rate" data-rate-for="${b.id}"><div class="rt">قيّم السواق</div><div class="stars">${[1,2,3,4,5].map(n=>`<button class="star" data-star="${n}" aria-label="${n}">${I.star}</button>`).join('')}</div></div>`) : ''}
         <div class="actions">
           <button class="btn ghost" onclick="location.hash='#/msg/${b.id}'">شوف مسج الحجز</button>
           ${b.status!=='confirmed' ? `<button class="btn" onclick="location.hash='#/pay/${b.id}'">كمّل الدفع</button>` : ''}
@@ -585,6 +633,14 @@ function pageBookings(){
       </div>`;
     }).join('')}
   `;
+  app.querySelectorAll('[data-star]').forEach(sb=>{
+    sb.onclick = ()=>{
+      const id = sb.closest('[data-rate-for]').dataset.rateFor;
+      const list = store.bookings, i = list.findIndex(x=>x.id===id);
+      if(i>=0){ list[i].rating = +sb.dataset.star; store.bookings = list; }
+      pageBookings(); toast('شكرا على تقييمك');
+    };
+  });
   app.querySelectorAll('[data-cancel]').forEach(b=>{
     b.onclick = ()=>{
       const list = store.bookings;
@@ -691,7 +747,7 @@ function pageDriver(id){
       return `<div class="card">
         <h3 style="font-size:16px;font-weight:800">${I.car} ${esc(c.desc)}</h3>
         <div class="bm" style="font-size:12.5px;color:var(--muted)">
-          <span>${I.pin} ${p?p.name:''}</span><span>${I.clock} تأكيد قبل ${esc(c.confirmBy)}</span><span>${I.user} ${riders.length}/${c.seats}</span></div>
+          <span>${I.pin} ${p?p.name:''}</span><span>${I.clock} تأكيد قبل ${esc(c.confirmBy)}</span><span>${I.user} ${riders.length}/${c.seats}</span>${driverRating(d.id)?`<span>${ratingText(driverRating(d.id))}</span>`:''}</div>
         <div class="actions" style="margin-top:10px"><button class="btn ghost" data-copylink="${c.id}">${I.copy} انسخ لينك العربية</button></div>
         <div class="note" style="margin-top:10px">${I.pin} مكان العربية: الراكبين المحجوزين على العربية دي بس هيشوفوه وقت الرحلة. الخريطة محتاجة السيرفر ومشاركة GPS من تليفونك، ولسه متفعلتش.</div>
       </div>
@@ -726,6 +782,7 @@ function route(){
   else if(seg[0]==='driver' && seg[1]) pageDriver(seg[1]);
   else if(seg[0]==='bookings') pageBookings();
   else pagePoints();
+  addReminder();
   window.scrollTo(0,0);
 }
 document.getElementById('logo').innerHTML = I.car;

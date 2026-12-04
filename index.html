@@ -332,7 +332,7 @@ function pageType(pid){
         <div class="point-ic">${I.car}</div>
         <div>
           <h3>${esc(c.desc)}</h3>
-          <div class="meta">${I.clock} تأكيد الحجز قبل ${esc(c.confirmBy)}${(()=>{const d=store.drivers.find(x=>x.id===c.driverId);return d?` — ${esc(d.name)}${vbadge()}`:''})()}</div>
+          <div class="meta">${I.clock} تأكيد الحجز قبل ${esc(c.confirmBy)}${(()=>{const d=store.drivers.find(x=>x.id===c.driverId);return d?` — ${avatar(d.phone,d.name,20)}${esc(d.name)}${vbadge()}`:''})()}</div>
         </div>
         <span class="price">${full?'خلصت':left+'/'+c.seats}<small>${full?'كامل العدد':'كرسي فاضل'}</small></span>
       </button>`;
@@ -361,7 +361,7 @@ function pageCar(cid){
       <div style="display:flex;align-items:center;gap:12px">
         <div class="point-ic">${I.car}</div>
         <div><h3 style="font-size:17px;font-weight:800">${esc(c.desc)}</h3>
-        ${d?`<div class="meta" style="font-size:12.5px;color:var(--muted)">${esc(d.name)}${vbadge()}</div>`:''}</div>
+        ${d?`<div class="meta" style="font-size:12.5px;color:var(--muted)">${avatar(d.phone,d.name,20)}${esc(d.name)}${vbadge()}</div>`:''}</div>
       </div>
       <div class="kv" style="margin-top:10px"><span class="k">\u0646\u0642\u0637\u0629 \u0627\u0644\u0627\u0646\u0637\u0644\u0627\u0642</span><span class="v">${p?p.name:''}</span></div>
       <div class="kv"><span class="k">\u062a\u0623\u0643\u064a\u062f \u0627\u0644\u062d\u062c\u0632 \u0642\u0628\u0644</span><span class="v">${esc(c.confirmBy)}</span></div>
@@ -386,10 +386,11 @@ function pageRegister(pid, tid){
       <input id="rPhone" type="tel" inputmode="numeric" maxlength="11" placeholder="01xxxxxxxxx" autocomplete="tel">
       <label for="rBranch">الشعبة والمستوي</label>
       <input id="rBranch" type="text" placeholder="مثال: شعبة عام — مستوي أول">
+      ${photoField().replace('pPhoto','rPhoto')}
       <div style="margin-top:14px"><button class="btn" id="regBtn">${I.check} سجّل وكمّل الحجز</button></div>
     </div>
   `;
-  document.getElementById('regBtn').onclick = ()=>{
+  document.getElementById('regBtn').onclick = async ()=>{
     const name = document.getElementById('rName').value.trim();
     const phone = document.getElementById('rPhone').value.trim();
     const branch = document.getElementById('rBranch').value.trim();
@@ -398,7 +399,8 @@ function pageRegister(pid, tid){
     mark('rName', name.length < 2);
     mark('rPhone', !/^01[0-9]{9}$/.test(phone));
     if(!ok) return;
-    const me = {name, phone, branch};
+    const photo = await readPhoto(document.getElementById('rPhoto').files[0]);
+    const me = {name, phone, branch, photo};
     store.user = me;
     if(!store.users.some(u=>u.phone===phone)) store.users = store.users.concat([{...me, createdAt:Date.now()}]);
     location.hash = (pid&&tid&&p&&t) ? `#/form/${pid}/${tid}` : '#/';
@@ -606,7 +608,8 @@ function pageDone(id){
 }
 
 
-/* ---------- تسجيل الدخول (Firebase Auth) ----------
+/* ---------- تسجيل الدخول (Firebase Auth: إيميل + رقم موبايل + باسورد) ----------
+   مفيش جوجل. فعّل Email/Password في Firebase Auth. رقم الموبايل بيتخزن في بيانات الحساب مش في الدخول.
    مقفول لحد ما تحط إعدادات Firebase هنا. وهو مقفول، الموقع شغال بالتسجيل المحلي.
    ADMIN_EMAIL: إيميل الأدمن (مستخدم email/password في Firebase Auth). */
 const FIREBASE_CONFIG = null; /* {apiKey:'...', authDomain:'...', projectId:'...', appId:'...'} */
@@ -627,15 +630,54 @@ async function authInit(){
 }
 const isAdminUser = () => !!(authUser && ADMIN_EMAIL && authUser.email && authUser.email.toLowerCase()===ADMIN_EMAIL.toLowerCase());
 function authWait(){ app.innerHTML = '<div class="empty">'+I.clock+'<br>ثواني...</div>'; }
-function pageLogin(pid, cid){
+function pageLogin(pid, cid, mode){
   if(authUser){ location.hash = (pid&&cid) ? `#/form/${pid}/${cid}` : '#/'; return; }
+  const up = mode!=='in';
+  const next = (pid&&cid) ? `${pid}/${cid}` : '';
   app.innerHTML = `
-    <h2 class="title">سجّل دخولك</h2>
-    <p class="sub">دخول بحساب جوجل قبل ما تحجز</p>
-    <div class="card"><button class="btn" id="gBtn">${I.user} الدخول بجوجل</button><div id="authErr" class="note" style="display:none;margin-top:12px"></div></div>`;
-  document.getElementById('gBtn').onclick = async ()=>{
-    try{ await fbAuth.signInWithPopup(new firebase.auth.GoogleAuthProvider()); }
-    catch(e){ const er=document.getElementById('authErr'); er.style.display='block'; er.textContent='مقدرناش نسجل دخولك. جرّب تاني.'; }
+    <h2 class="title">${up?'اعمل حساب':'سجّل دخولك'}</h2>
+    <p class="sub">بالإيميل ورقم الموبايل والباسورد</p>
+    <div class="chip-row">
+      <button class="chip ${up?'on':''}" data-m="up">حساب جديد</button>
+      <button class="chip ${!up?'on':''}" data-m="in">عندي حساب</button>
+    </div>
+    <div class="card">
+      ${up?`<label for="lName">الاسم</label><input id="lName" type="text" autocomplete="name">`:''}
+      <label for="lMail">الإيميل</label>
+      <input id="lMail" type="email" autocomplete="username" style="direction:ltr;text-align:right">
+      ${up?`<label for="lPhone">رقم الموبايل</label><input id="lPhone" type="tel" inputmode="numeric" maxlength="11" placeholder="01xxxxxxxxx" autocomplete="tel">
+      <label for="lBranch">الشعبة والمستوي</label><input id="lBranch" type="text" placeholder="مثال: شعبة عام — مستوي أول">${photoField().replace('pPhoto','lPhoto')}`:''}
+      <label for="lPass">الباسورد</label>
+      <input id="lPass" type="password" autocomplete="${up?'new-password':'current-password'}" style="direction:ltr;text-align:right">
+      <div id="authErr" class="note" style="display:none;margin-top:12px"></div>
+      <div style="margin-top:14px"><button class="btn" id="lBtn">${I.check} ${up?'اعمل الحساب':'دخول'}</button></div>
+    </div>`;
+  app.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>pageLogin(pid,cid,b.dataset.m));
+  const fail = t=>{ const er=document.getElementById('authErr'); er.style.display='block'; er.textContent=t; };
+  const val = id => document.getElementById(id) ? document.getElementById(id).value.trim() : '';
+  document.getElementById('lBtn').onclick = async ()=>{
+    const mail=val('lMail'), pass=document.getElementById('lPass').value;
+    if(!/^\S+@\S+\.\S+$/.test(mail)) return fail('اكتب إيميل صح.');
+    if(pass.length<6) return fail('الباسورد لازم 6 حروف أو أكتر.');
+    try{
+      if(up){
+        const name=val('lName'), phone=val('lPhone'), branch=val('lBranch');
+        if(name.length<2) return fail('اكتب اسمك.');
+        if(!/^01[0-9]{9}$/.test(phone)) return fail('رقم الموبايل لازم يكون 11 رقم ويبدأ بـ 01.');
+        const photo = await readPhoto(document.getElementById('lPhoto').files[0]);
+        const cr = await fbAuth.createUserWithEmailAndPassword(mail, pass);
+        try{ await cr.user.updateProfile({displayName:name}); }catch(e){}
+        const me = {name, phone, branch, email:mail, photo};
+        store.user = me;
+        if(!store.users.some(u=>u.phone===phone)) store.users = store.users.concat([{...me, createdAt:Date.now()}]);
+      } else {
+        await fbAuth.signInWithEmailAndPassword(mail, pass);
+      }
+      if(next) location.hash = '#/form/'+next;
+    }catch(e){
+      const c = e && e.code || '';
+      fail(c.includes('email-already')?'الإيميل ده متسجل قبل كده، اختار «عندي حساب».':c.includes('weak')?'الباسورد ضعيف.':(c.includes('wrong')||c.includes('invalid')||c.includes('user-not-found'))?'الإيميل أو الباسورد غلط.':'حصلت مشكلة. جرّب تاني.');
+    }
   };
 }
 function pageAdminLogin(){
@@ -655,6 +697,29 @@ function pageAdminLogin(){
     catch(e){ const er=document.getElementById('authErr'); er.style.display='block'; er.textContent='الإيميل أو الباسورد غلط.'; }
   };
 }
+
+/* ---------- صورة الحساب (اختيارية) ---------- */
+function photoOf(phone){ const u = store.users.find(x=>x.phone===phone); return u && u.photo ? u.photo : ''; }
+function avatar(phone, name, sz){
+  sz = sz||26; const ph = photoOf(phone);
+  const st = `width:${sz}px;height:${sz}px;border-radius:50%;flex:none;vertical-align:middle;margin-inline-end:6px;display:inline-flex;align-items:center;justify-content:center;overflow:hidden;background:#e4e8f3;color:#1f3f9a;font-weight:800;font-size:${Math.round(sz*0.46)}px`;
+  return ph ? `<img src="${ph}" alt="" style="${st};object-fit:cover">` : `<span style="${st}">${esc((name||'').trim().charAt(0))}</span>`;
+}
+function readPhoto(file){
+  return new Promise(res=>{
+    if(!file) return res('');
+    const rd = new FileReader();
+    rd.onerror = ()=>res('');
+    rd.onload = ()=>{ const im = new Image(); im.onerror=()=>res('');
+      im.onload = ()=>{ const k = 200/Math.min(im.width, im.height), w = Math.round(im.width*Math.max(k,0.01)), h = Math.round(im.height*Math.max(k,0.01));
+        const cv = document.createElement('canvas'); cv.width=200; cv.height=200;
+        const sc = Math.max(200/im.width, 200/im.height); const dw = im.width*sc, dh = im.height*sc;
+        cv.getContext('2d').drawImage(im,(200-dw)/2,(200-dh)/2,dw,dh); res(cv.toDataURL('image/jpeg',0.7)); };
+      im.src = rd.result; };
+    rd.readAsDataURL(file);
+  });
+}
+function photoField(){ return `<label for="pPhoto">صورتك (اختياري)</label><input id="pPhoto" type="file" accept="image/*">`; }
 
 /* ---------- تذكير + تقييم ---------- */
 function carTimeMs(b){
@@ -747,7 +812,7 @@ function pageAdmin(){
   app.innerHTML = `
     <button class="back" onclick="location.hash='#/'">${I.chev} الرئيسية</button>
     <h2 class="title">الإدارة</h2>
-    ${(()=>{const q=store.bookings.filter(b=>b.status==='review');return `<div class="card"><h3 style="font-size:15px;font-weight:800">طلبات الدفع قيد المراجعة (${q.length})</h3>${q.length===0?'<div class="empty" style="padding:14px 0">مفيش تحويلات مستنية مراجعة.</div>':q.map(b=>{const p=findPoint(b.pointId),c=store.cars.find(x=>x.id===b.carId);return `<div class="booking-card" style="border-top:1px solid #e6e8ee;padding-top:10px;margin-top:10px"><h4>${esc(b.name)} — ${esc(b.phone)}</h4><div class="bm"><span>${I.pin} ${p?p.name:''}</span><span>${I.car} ${c?esc(c.desc):''}</span><span>${I.wallet} ${b.price} جنيه</span><span>${I.clock} ${esc(b.dateText)}</span>${b.ref?`<span>رقم العملية ${esc(b.ref)}</span>`:''}</div>${b.shot?`<img src="${b.shot}" alt="" data-zoom style="width:100%;max-height:300px;object-fit:contain;background:#f1f2f6;border-radius:12px;margin-top:8px">`:''}<div class="actions"><button class="btn" data-ok="${b.id}">${I.check} تأكيد الدفع</button><button class="btn ghost" data-no="${b.id}">رفض</button></div></div>`}).join('')}</div>`})()}
+    ${(()=>{const q=store.bookings.filter(b=>b.status==='review');return `<div class="card"><h3 style="font-size:15px;font-weight:800">طلبات الدفع قيد المراجعة (${q.length})</h3>${q.length===0?'<div class="empty" style="padding:14px 0">مفيش تحويلات مستنية مراجعة.</div>':q.map(b=>{const p=findPoint(b.pointId),c=store.cars.find(x=>x.id===b.carId);return `<div class="booking-card" style="border-top:1px solid #e6e8ee;padding-top:10px;margin-top:10px"><h4>${avatar(b.phone,b.name,30)}${esc(b.name)} — ${esc(b.phone)}</h4><div class="bm"><span>${I.pin} ${p?p.name:''}</span><span>${I.car} ${c?esc(c.desc):''}</span><span>${I.wallet} ${b.price} جنيه</span><span>${I.clock} ${esc(b.dateText)}</span>${b.ref?`<span>رقم العملية ${esc(b.ref)}</span>`:''}</div>${b.shot?`<img src="${b.shot}" alt="" data-zoom style="width:100%;max-height:300px;object-fit:contain;background:#f1f2f6;border-radius:12px;margin-top:8px">`:''}<div class="actions"><button class="btn" data-ok="${b.id}">${I.check} تأكيد الدفع</button><button class="btn ghost" data-no="${b.id}">رفض</button></div></div>`}).join('')}</div>`})()}
     <div class="card">
       <h3 style="font-size:15px;font-weight:800">طريقة الدفع</h3>
       <div class="chip-row">
@@ -760,7 +825,7 @@ function pageAdmin(){
       ${q && !found.length ? `<p class="sub" style="margin-top:10px">مفيش حد مسجل بالاسم ده.</p>` : ''}
       ${found.map(u=>{
         const isD = drivers.some(d=>d.phone===u.phone);
-        return `<div class="kv" style="align-items:center;position:relative"><span class="k" style="color:var(--ink)">${esc(u.name)}${isD?vbadge():''} <small style="direction:ltr;display:inline-block;color:var(--muted)">${esc(u.phone)}</small></span>
+        return `<div class="kv" style="align-items:center;position:relative"><span class="k" style="color:var(--ink)">${avatar(u.phone,u.name,26)}${esc(u.name)}${isD?vbadge():''} <small style="direction:ltr;display:inline-block;color:var(--muted)">${esc(u.phone)}</small></span>
           <button class="dots" data-dots="${esc(u.phone)}" aria-label="خيارات">${I.dots}</button>
           <div class="pmenu" id="pm-${esc(u.phone)}" hidden>${isD ? `<button data-unmk="${esc(u.phone)}">إلغاء السواق</button>` : `<button data-mk="${esc(u.phone)}">تعيينه سواق</button>`}</div></div>`;
       }).join('')}
@@ -771,7 +836,7 @@ function pageAdmin(){
       const mine = cars.filter(c=>c.driverId===d.id);
       return `<div class="card booking-card">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
-          <h4>${esc(d.name)}${vbadge()}</h4>
+          <h4>${avatar(d.phone,d.name,30)}${esc(d.name)}${vbadge()}</h4>
           <span class="bm" style="margin:0;direction:ltr">${esc(d.phone)}</span>
         </div>
         ${mine.map(c=>{const p=findPoint(c.pointId);return `<div class="kv"><span class="k">${I.car} ${esc(c.desc)}</span><span class="v">${p?p.name:''} — ${c.seats} كراسي — ${esc(c.confirmBy)}</span></div><div class="actions" style="margin:0 0 8px"><button class="btn ghost" data-copylink="${c.id}">${I.copy} انسخ لينك العربية</button></div>`}).join('')}
@@ -830,7 +895,7 @@ function pageDriver(id){
     <div class="card">
       <div style="display:flex;align-items:center;gap:12px">
         <div class="point-ic">${I.steer}</div>
-        <div style="flex:1"><h3 style="font-size:17px;font-weight:800">${esc(d.name)}${vbadge()}</h3>
+        <div style="flex:1"><h3 style="font-size:17px;font-weight:800">${avatar(d.phone,d.name,36)}${esc(d.name)}${vbadge()}</h3>
           <div class="bm" style="direction:ltr;justify-content:flex-end">${esc(d.phone)}</div></div>
         <a class="iconbtn" style="background:var(--brand)" href="tel:${esc(d.phone)}">${I.phoneCall}</a>
       </div>
@@ -849,7 +914,7 @@ function pageDriver(id){
       ${riders.length===0 ? `<div class="empty" style="padding:14px 0">مفيش حد حاجز على العربية دي لسه.</div>` : ''}
       ${riders.map(b=>`<div class="card booking-card">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
-          <h4>${esc(b.name)}</h4>
+          <h4>${avatar(b.phone,b.name,30)}${esc(b.name)}</h4>
           ${b.status==='confirmed' ? `<span class="badge ok">${I.check} دفع</span>` : `<span class="badge">${I.clock} مستني الدفع</span>`}
         </div>
         <div class="bm"><span>${I.pin} ${p?p.name:''}</span><span>${I.ticket} ${esc(b.typeName)}</span><span>${I.clock} ${esc(b.dateText)} — ${esc(b.startText)}${b.endText?' إلى '+esc(b.endText):''}</span></div>
@@ -866,7 +931,7 @@ function route(){
   const h = location.hash.replace(/^#\/?/,'');
   const seg = h.split('/').filter(Boolean);
   document.querySelectorAll('.cta-bar').forEach(e=>e.remove());
-  if(seg[0]==='login') pageLogin(seg[1], seg[2]);
+  if(seg[0]==='login') pageLogin(seg[1], seg[2], seg[3]);
   else if(seg[0]==='car' && seg[1]) pageCar(seg[1]);
   else if(seg[0]==='register') pageRegister(seg[1], seg[2]);
   else if(seg[0]==='type' && seg[1]) pageType(seg[1]);

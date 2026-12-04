@@ -757,7 +757,7 @@ async function authInit(){
     await loadScript('https://www.gstatic.com/firebasejs/'+v+'/firebase-auth-compat.js');
     await loadScript('https://www.gstatic.com/firebasejs/'+v+'/firebase-firestore-compat.js');
     const fa = firebase.initializeApp(FIREBASE_CONFIG, 'arabiya'); /* تطبيق مسمّي: جلسة الدخول منفصلة عن akla */
-    fbAuth = fa.auth(); fdb = fa.firestore();
+    fbAuth = fa.auth(); fdb = fa.firestore(); try{ fdb.settings({experimentalAutoDetectLongPolling:true, merge:true}); }catch(e){}
     fbAuth.onAuthStateChanged(u=>{
       authUser = u; authReady = true;
       unsubs.forEach(f=>{ try{f()}catch(e){} }); unsubs = [];

@@ -572,7 +572,7 @@ function pageForm(pid, cid){
   let curType = tripsOf(c)[0];
   const today = new Date();
   const iso = today.getFullYear() + '-' + String(today.getMonth()+1).padStart(2,'0') + '-' + String(today.getDate()).padStart(2,'0');
-  const opts = store.cars.filter(x=>x.pointId===pid && (seatsLeft(x)>0 || x.id===c.id)).sort((x,y)=>String(x.dateISO||'9999').localeCompare(String(y.dateISO||'9999')) || (x.createdAt||0)-(y.createdAt||0));
+  const carWhen = [carDate(c), c.departAt||c.confirmBy].filter(Boolean).join(' · ');
   const routeFor = tid => tid==='go' ? p.name + ' ← شبين الكوم' : tid==='back' ? 'شبين الكوم ← ' + p.name : p.name + ' ⇄ شبين الكوم';
   window.__fullv = 1;
   app.innerHTML = `
@@ -580,8 +580,8 @@ function pageForm(pid, cid){
     <h2 class="title">احجز كرسي</h2>
     <p class="sub">${esc(c.desc)}${c.payMode==='now'?'':' — تأكيد الحجز قبل '+esc(c.confirmBy)}${c.dateISO?' — '+carDate(c):''}</p>
     ${c.photo?`<img src="${c.photo}" alt="" style="width:100%;max-height:180px;object-fit:cover;border-radius:14px;margin-bottom:12px">`:''}
-    <label style="margin-top:0">اختار الميعاد</label>
-    <div class="chip-row" id="carChips" style="flex-wrap:wrap">${opts.map(o=>`<button class="chip ${o.id===c.id?'on':''}" onclick="location.hash='#/form/${pid}/${o.id}'">${esc(carDate(o)||'')}${carDate(o)?' · ':''}${esc(o.departAt||o.confirmBy)}</button>`).join('')}</div>
+    <label style="margin-top:0">ميعاد العربية</label>
+    <p class="sub" id="carTimeTxt" style="margin:-6px 0 14px">${esc(carWhen)}</p>
     <div class="chip-row" id="typeChips">
       ${Object.entries(TYPES).filter(([id])=>tripsOf(c).includes(id)).map(([id,t])=>`<button class="chip ${id===curType?'on':''}" data-type="${id}">${t.name} — ${carPrice(c,id)} ج</button>`).join('')}
     </div>

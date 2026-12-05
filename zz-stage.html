@@ -32,7 +32,8 @@ body{
 }
 .shell{max-width:480px;margin:0 auto;min-height:100dvh;display:flex;flex-direction:column;background:var(--bg)}
 header.top{display:none!important}
-.footbar{display:flex;gap:8px;padding:4px 14px 88px;background:none;border:0;box-shadow:none;max-width:480px;margin:0 auto;width:100%}
+.footbar{display:none;gap:8px;padding:4px 14px 88px;background:none;border:0;box-shadow:none;max-width:480px;margin:0 auto;width:100%}
+.footbar.on{display:flex}
 .footbar a{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:12px 6px;border:0;background:none;color:var(--brand);font-weight:800;font-size:13.5px;text-decoration:none}
 .footbar a svg{width:18px;height:18px;color:var(--brand)}
 header.top{
@@ -1717,6 +1718,7 @@ function route(){
   document.body.classList.toggle('authv', seg[0]==='login' || seg[0]==='register' || needsProfile());
   addReminder();
   updateNav();
+  { const fb = document.getElementById('footbar'); if(fb) fb.classList.toggle('on', seg[0]==='settings'); }
   window.scrollTo(0,0);
 }
 document.getElementById('logo').innerHTML = I.car;

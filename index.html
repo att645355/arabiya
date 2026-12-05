@@ -487,7 +487,9 @@ function pagePoints(){
           ${d?`<div class="cc-meta">${avatar(d.phone,d.name,18)}${esc(d.name)}${vbadge(d)}</div>`:''}
           <div class="cc-stats"><span>${st.booked}/${c.seats} حاجزين</span><span>${st.paid} دفعوا</span></div><div class="cc-stats"><span>${c.payMode==="now"?"ادفع على طول":"احجز وبعدين ادفع"}</span>${c.payMode==="now"?'':`<span>تأكيد قبل ${esc(c.confirmBy)}</span>`}</div>
           <div class="cc-foot">${full?`<span class="cc-full">خلصت — كامل العدد</span>`:bookClosed(c)?`<span class="cc-full">الحجز اتقفل</span>`:`<span class="cc-left">${left} كرسي فاضل</span>`}<span class="chev">${I.chev}</span></div>
-          ${(full||bookClosed(c))?'':`<button class="btn" style="margin-top:10px" onclick="event.stopPropagation();location.hash='#/form/${c.pointId}/${c.id}'">احجز كرسي</button>`}
+          ${(full||bookClosed(c))?'':(c.payMode==='now'
+            ? `<button class="btn" style="margin-top:10px" onclick="event.stopPropagation();location.hash='#/form/${c.pointId}/${c.id}'">اشتري كرسي — ادفع دلوقتي</button>`
+            : `<div style="display:flex;gap:8px;margin-top:10px"><button class="btn ghost" style="flex:1" onclick="event.stopPropagation();location.hash='#/form/${c.pointId}/${c.id}'">احجز كرسي</button><button class="btn" style="flex:1" onclick="event.stopPropagation();location.hash='#/form/${c.pointId}/${c.id}/now'">اشتري كرسي</button></div>`)}
         </div>
       </div>`;
     }).join('')}</div>`}
@@ -583,7 +585,7 @@ function pageRegister(pid, tid){
   };
 }
 
-function pageForm(pid, cid){
+function pageForm(pid, cid, intent){
   const p = findPoint(pid);
   if(!p) return pagePoints();
   if(AUTH_ON && authUser && (!authReady || (!profileReady && !store.user))){ setTimeout(()=>{ if(String(location.hash).indexOf('#/form')===0) route(); }, 600); }
@@ -648,7 +650,7 @@ function pageForm(pid, cid){
       status:'draft', ref:'', createdAt: Date.now()
     });
     store.bookings = all;
-    location.hash = ((c.payMode || store.settings.payMode)==='now' ? '#/pay/' : '#/bookings/') + id;
+    location.hash = ((intent==='now' || (c.payMode || store.settings.payMode)==='now') ? '#/pay/' : '#/bookings/') + id;
   };
   app.querySelectorAll('#typeChips .chip').forEach(ch=>{
     ch.onclick = ()=>{
@@ -1580,7 +1582,7 @@ function route(){
   else if(seg[0]==='car' && seg[1]) pageCar(seg[1]);
   else if(seg[0]==='register') pageRegister(seg[1], seg[2]);
   else if(seg[0]==='type' && seg[1]) pageForm(seg[1]);
-  else if(seg[0]==='form' && seg[1]) pageForm(seg[1], seg[2]);
+  else if(seg[0]==='form' && seg[1]) pageForm(seg[1], seg[2], seg[3]);
   else if(seg[0]==='msg' && seg[1]) location.replace('#/bookings');
   else if(seg[0]==='pay' && seg[1]) pagePay(seg[1]);
   else if(seg[0]==='done' && seg[1]) pageDone(seg[1]);

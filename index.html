@@ -40,9 +40,6 @@ header.top{display:none!important}
 .footbar{position:fixed;left:0;right:0;bottom:62px;z-index:24;display:flex;gap:8px;padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid var(--line);box-shadow:0 -4px 14px rgba(23,35,59,.06);max-width:480px;margin:0 auto}
 .footbar a{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:10px;border-radius:12px;border:1.5px solid var(--line);background:#fff;color:var(--ink);font-weight:700;font-size:13px;text-decoration:none}
 .footbar a svg{width:18px;height:18px;color:var(--brand)}
-.hsearch{position:absolute;left:54px;top:12px;width:36px;height:36px;border-radius:12px;border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.12);color:#fff;display:grid;place-items:center;cursor:pointer}
-.hsearch svg{width:18px;height:18px}
-.hq{width:100%;margin:0 0 12px;border:1.5px solid var(--line);border-radius:12px;padding:11px 14px;font:inherit;font-size:13.5px;background:#fff}
 body.nonav .footbar{bottom:0}
 body.hascta .footbar{display:none}
 header.top{
@@ -226,7 +223,7 @@ header.top .iconbtn{display:none}
 header.top a.wabtn{display:grid}
 .support-line{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#fff;border-radius:14px;padding:10px 14px;margin:0 0 12px;color:var(--ink);text-decoration:none;font-size:13.5px;box-shadow:0 1px 4px rgba(20,30,60,.08)}
 .support-line svg{width:18px;height:18px;color:var(--brand)}
-main{padding:14px 14px 100px}
+main{padding:14px 14px 200px}
 .card,.type-card{border:none;border-radius:16px;box-shadow:0 1px 4px rgba(23,35,59,.1)}
 .note,.remind{border-radius:14px}
 input,select{border:1px solid #e2e6ee;border-radius:14px;padding:12px 14px;font-size:16px}
@@ -294,7 +291,9 @@ nav a{position:relative}
 .drv-rate{display:flex;gap:6px;align-items:center;margin:-4px 0 12px;font-weight:800;color:#10203f}
 .drv-rate span{font-weight:600;color:#5b6b86;font-size:13px}
 .drv-rate svg{width:16px;height:16px;color:#e0a21b}
-.hero-card{display:flex;align-items:center;justify-content:space-between;gap:10px;background:linear-gradient(135deg,#10203f,#1d3a78);color:#fff;border-radius:20px;padding:18px 16px;margin:4px 0 14px;border-bottom:3px solid #f59e0b}
+.hero-card{display:flex;align-items:center;justify-content:space-between;gap:12px;background:linear-gradient(135deg,#10203f,#1d3a78);color:#fff;border-radius:0 0 22px 22px;padding:52px 18px 22px;margin:-14px -14px 16px;border-bottom:4px solid #f59e0b;box-shadow:0 6px 18px rgba(23,35,59,.16)}
+.hero-card .hc-ico svg{width:74px;height:74px}
+.hero-card h2{font-size:23px}
 .hero-card small{color:#f59e0b;font-weight:800;font-size:12px}
 .hero-card h2{font-size:21px;line-height:1.35;margin:4px 0 6px;font-weight:800}
 .hero-card em{font-style:normal;color:#f59e0b}
@@ -311,7 +310,6 @@ nav a{position:relative}
   <div class="kebab" id="kebab">
     <button class="kbtn" id="kebabBtn" aria-label="القائمة" aria-haspopup="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><circle cx="12" cy="5" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="12" cy="19" r="1.7"/></svg></button>
     <div class="kmenu" id="kmenu" hidden>
-      <button data-km="edit">تعديل البيانات</button>
       <button data-km="pass">تعديل كلمة المرور</button>
     </div>
   </div>
@@ -466,13 +464,12 @@ function toast(msg){
 }
 
 /* ---------- الصفحات ---------- */
-let homePt = '', homeSearch = false, homeQ = '';
+let homePt = '';
 function pagePoints(){
   const pts = allPoints();
   const cars = [...store.cars].filter(c=>!homePt || c.pointId===homePt).sort((a,b)=>String(a.dateISO||'9999').localeCompare(String(b.dateISO||'9999')));
   app.innerHTML = `
-    <div class="hero-card"><div class="hc-txt"><small>العربية</small><h2>رايح شبين الكوم؟<br><em>احجز كرسيك من بدري</em></h2><p>اختار عربيتك، وادفع فودافون كاش، والحجز بيتأكد.</p></div><div class="hc-ico">${I.car}</div><button class="hsearch" id="hSearch" aria-label="بحث"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></button></div>
-    ${homeSearch?`<input class="hq" id="hQ" type="text" placeholder="دوّر بالاسم أو النقطة" value="${esc(homeQ)}" autocomplete="off">`:''}
+    <div class="hero-card"><div class="hc-txt"><small>العربية</small><h2>رايح شبين الكوم؟<br><em>احجز كرسيك من بدري</em></h2><p>اختار عربيتك، وادفع فودافون كاش، والحجز بيتأكد.</p></div><div class="hc-ico">${I.car}</div></div>
     ${(()=>{ const used=[...new Set(store.cars.map(c=>c.pointId))].map(id=>findPoint(id)).filter(Boolean); return used.length>1 ? `<div class="chips"><button class="chip ${homePt?'':'on'}" data-pt="">الكل</button>${used.map(p=>`<button class="chip ${homePt===p.id?'on':''}" data-pt="${p.id}">${esc(p.name)}</button>`).join('')}</div>` : ''; })()}
     <h3 class="sec-h">العربيات المتاحة</h3>
     ${cars.length===0?`<div class="empty">${I.car}<br>لسه مفيش عربيات متاحة دلوقتي.<br>الإدارة بتضيف عربيات جديدة على مدار الأسبوع.</div>`:`
@@ -496,13 +493,6 @@ function pagePoints(){
     <div class="note">الدفع فودافون كاش، والحجز بيتأكد بعد ما تحوّل وتكتب رقم العملية.</div>
   `;
   app.querySelectorAll('[data-pt]').forEach(b=>b.onclick=()=>{ homePt=b.dataset.pt; pagePoints(); });
-  const hs=document.getElementById('hSearch'); if(hs) hs.onclick=()=>{ homeSearch=!homeSearch; pagePoints(); };
-  const hq=document.getElementById('hQ');
-  if(hq){
-    const apply=()=>{ homeQ=hq.value.trim().toLowerCase(); document.querySelectorAll('.carcard').forEach(card=>{ const t=(card.innerText||'').toLowerCase(); card.style.display=(!homeQ||t.indexOf(homeQ)>=0)?'':'none'; }); };
-    hq.oninput=apply; apply();
-    if(homeQ) setTimeout(()=>{ try{ hq.focus(); hq.setSelectionRange(hq.value.length,hq.value.length); }catch(e){} }, 40);
-  }
 }
 
 const seatCounts = c => { if(AUTH_ON && !isAdminUser()){ const t = MEM.seats[c.id] || {}; return {booked:Math.max(0,t.booked||0), paid:Math.max(0,t.paid||0)}; } const a=store.bookings.filter(b=>b.carId===c.id).map(seatPart); return {booked:a.reduce((x,p)=>x+p.booked,0), paid:a.reduce((x,p)=>x+p.paid,0)}; };
@@ -1394,6 +1384,7 @@ function pageSettings(){
       <div class="big">${avatar(u.phone,u.name,96)}</div>
       <div class="nm">${esc(u.name)}</div>
       <div class="un">${esc(u.phone||'')}${isAdminUser()?' · الإدارة':''}</div>
+      <div style="margin-top:12px"><button class="btn ghost" id="pEditBtn">تعديل البيانات</button></div>
       ${(()=>{ const mine = store.bookings.filter(b=>b.phone===u.phone && b.status!=='cancelled'); return `<div class="pstats"><div><b>${mine.length}</b><span>حجوزات</span></div><div><b>${mine.filter(b=>b.status==='confirmed').length}</b><span>مؤكدة</span></div></div>`; })()}
     </div>
     <div class="card" id="pForm" style="display:none">
@@ -1415,6 +1406,7 @@ function pageSettings(){
     ${AUTH_ON?'':'<div class="note">تغيير الإيميل والباسورد بيشتغل أول ما الحساب يتربط بالسيرفر. دلوقتي البيانات والصورة بس بتتحفظ على جهازك.</div>'}
     <a class="lo" id="sOut" ${AUTH_ON?'':'hidden'}>تسجيل خروج</a>
   `;
+  document.getElementById('pEditBtn').onclick = ()=>{ const f=document.getElementById('pForm'); f.style.display=''; try{ f.scrollIntoView({block:'start'}); }catch(e){} };
   const _sub = String(location.hash).split('/')[2] || '';
   if(_sub==='edit'){ const f=document.getElementById('pForm'); f.style.display=''; setTimeout(()=>{ try{ f.scrollIntoView({block:'start'}); }catch(e){} }, 60); }
   if(_sub==='pass'){ const pc=document.getElementById('sCurP'); if(pc){ try{ pc.closest('.card').scrollIntoView({block:'center'}); }catch(e){} } }

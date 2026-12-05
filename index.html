@@ -431,6 +431,10 @@ nav a{position:relative}
 .pe-in:focus{outline:2px solid rgba(29,78,216,.2)}
 .card.prof .big{position:relative;margin-bottom:26px}
 .pe-photo{position:absolute;bottom:-22px;left:50%;transform:translateX(-50%);font-size:10px;font-weight:800;color:#fff;background:rgba(16,32,63,.78);padding:3px 9px;border-radius:99px;cursor:pointer;white-space:nowrap}
+.pe-cover{position:relative;height:150px;border-radius:16px;overflow:hidden;background:linear-gradient(150deg,#0d1c38,#16305e);display:grid;place-items:center;cursor:pointer;margin:2px 0 14px;touch-action:none}
+.pe-cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.pe-cover-lbl{position:relative;z-index:2;background:rgba(255,255,255,.92);color:#10203f;font-size:12px;font-weight:800;padding:8px 14px;border-radius:99px}
+.pe-cover img+.pe-cover-lbl{background:rgba(16,32,63,.72);color:#fff}
 </style>
 </head>
 <body>
@@ -1592,13 +1596,13 @@ function pageSettings(){
     </div>
     <button class="back" onclick="history.length>1?history.back():location.hash='#/'">${I.chev} رجوع</button>
     <div class="card prof">
-      <div class="cover"></div>
-      <div class="big">${avatar(u.phone,u.name,96)}${ed?`<label class="pe-photo" for="pePhoto">تغيير الصورة</label><input id="pePhoto" type="file" accept="image/*" hidden>`:''}</div>
+      ${ed?`<div class="pe-cover" id="peCover">${u.photo?`<img src="${u.photo}" id="peImg" style="object-position:${esc(u.photoPos||'50% 50%')}">`:''}<span class="pe-cover-lbl">${u.photo?'اسحب لتظبيط الصورة':'اضغط تضيف صورة'}</span><input id="pePhoto" type="file" accept="image/*" hidden></div>`
+      :`<div class="cover"></div><div class="big">${avatar(u.phone,u.name,96)}</div>`}
       ${ed?`<input class="pe-in" id="peName" value="${esc(u.name)}" placeholder="الاسم">`:`<div class="nm">${esc(u.name)}${badgeFor(u.phone,u.name)}</div>`}
       ${ed?`<input class="pe-in" id="pePhone" type="tel" inputmode="numeric" maxlength="11" value="${esc(u.phone)}" dir="ltr" placeholder="رقم الموبايل">`:`<div class="un">${esc(u.phone||'')}${isAdminUser()?' · الإدارة':''}</div>`}
       ${ed?`<input class="pe-in" id="peEmail" type="email" ${gate} value="${esc(email)}" dir="ltr" placeholder="الإيميل">`:(email?`<div class="un" dir="ltr">${esc(email)}</div>`:'')}
       ${ed?`<input class="pe-in" id="peBranch" value="${esc(u.branch||'')}" placeholder="المحطة أو المكان اللي هتركب منه">`:(u.branch?`<div class="un">${esc(u.branch)}</div>`:'')}
-      ${(()=>{ const mine = store.bookings.filter(b=>b.phone===u.phone && b.status!=='cancelled'); return `<div class="pstats"><div><b>${mine.length}</b><span>حجوزات</span></div><div><b>${mine.filter(b=>b.status==='confirmed').length}</b><span>مؤكدة</span></div></div>`; })()}
+      ${ed?'':(()=>{ const mine = store.bookings.filter(b=>b.phone===u.phone && b.status!=='cancelled'); return `<div class="pstats"><div><b>${mine.length}</b><span>حجوزات</span></div><div><b>${mine.filter(b=>b.status==='confirmed').length}</b><span>مؤكدة</span></div></div>`; })()}
       ${ed?`<div class="actions" style="margin-top:14px"><button class="btn" id="peSave">${I.check} احفظ</button><button class="linkbtn" id="peCancel">إلغاء</button></div>`:''}
     </div>
     ${AUTH_ON?'':'<div class="note">تغيير الإيميل والباسورد بيشتغل أول ما الحساب يتربط بالسيرفر.</div>'}
@@ -1612,17 +1616,49 @@ function pageSettings(){
     document.getElementById('pmEdit').onclick = ()=>{ ml.hidden=true; profEdit = !profEdit; pageSettings(); };
     document.getElementById('pmPass').onclick = ()=>{ ml.hidden=true; location.hash='#/pass'; };
   })();
+  { const fb=document.getElementById('footbar'); if(fb) fb.classList.toggle('on', !ed); }
   if(ed){
-    let newPhoto = null;
-    const ph = document.getElementById('pePhoto');
-    if(ph) ph.onchange = async e=>{ const f=e.target.files[0]; if(f){ newPhoto = await readPhoto(f); const big=document.querySelector('.card.prof .big'); if(big) big.innerHTML = avatar(u.phone,u.name,96,newPhoto); } };
+    let newPhoto = null, photoPos = u.photoPos || '50% 50%';
+    const ph = document.getElementById('pePhoto'), cover = document.getElementById('peCover');
+    if(cover && ph){
+      cover.onclick = e=>{ if(e.target.tagName!=='IMG') ph.click(); };
+      ph.onchange = async e=>{
+        const f=e.target.files[0]; if(!f) return;
+        newPhoto = await readPhoto(f);
+        let img = document.getElementById('peImg');
+        if(!img){ img = document.createElement('img'); img.id='peImg'; cover.insertBefore(img, cover.firstChild); }
+        img.src = newPhoto; img.style.objectPosition = photoPos;
+        const lbl = cover.querySelector('.pe-cover-lbl'); if(lbl) lbl.textContent = 'اسحب لتظبيط الصورة';
+      };
+      let dragging = false, startY = 0, startPct = 50;
+      const pctOf = ()=> parseInt(String(photoPos).split(' ')[1]||'50',10) || 50;
+      const imgEl = ()=>document.getElementById('peImg');
+      cover.addEventListener('pointerdown', e=>{
+        const img = imgEl(); if(!img) return;
+        dragging = true; startY = e.clientY; startPct = pctOf();
+        try{ cover.setPointerCapture(e.pointerId); }catch(_){}
+      });
+      cover.addEventListener('pointermove', e=>{
+        if(!dragging) return;
+        const img = imgEl(); if(!img) return;
+        const dy = e.clientY - startY;
+        let p = startPct - (dy / Math.max(1, cover.clientHeight)) * 100;
+        p = Math.max(0, Math.min(100, p));
+        photoPos = '50% ' + Math.round(p) + '%';
+        img.style.objectPosition = photoPos;
+      });
+      const stop = ()=>{ dragging = false; };
+      cover.addEventListener('pointerup', stop);
+      cover.addEventListener('pointercancel', stop);
+      cover.addEventListener('pointerleave', stop);
+    }
     document.getElementById('peCancel').onclick = ()=>{ profEdit=false; pageSettings(); };
     document.getElementById('peSave').onclick = async ()=>{
       const g = id => { const el=document.getElementById(id); return el?el.value.trim():''; };
       const name=g('peName'), phone=g('pePhone'), branch=g('peBranch'), nemail=g('peEmail');
       let ok=true; const mark=(id,bad)=>{ const el=document.getElementById(id); if(el) el.classList.toggle('err',bad); if(bad) ok=false; };
       mark('peName', name.length<2); mark('pePhone', !/^01[0-9]{9}$/.test(phone)); if(!ok){ toast('راجع الاسم والرقم'); return; }
-      const old = u.phone, nu = {...u, name, phone, branch, photo:(newPhoto||u.photo||''), uid:(authUser?authUser.uid:u.uid), email:(authUser?authUser.email:u.email)};
+      const old = u.phone, nu = {...u, name, phone, branch, photo:(newPhoto||u.photo||''), photoPos, uid:(authUser?authUser.uid:u.uid), email:(authUser?authUser.email:u.email)};
       store.user = nu;
       const us = store.users.filter(x=>x.phone!==old && x.phone!==phone); us.push({...nu, createdAt:u.createdAt||Date.now()}); store.users = us;
       if(old && old!==phone) store.bookings = store.bookings.map(b=>b.phone===old?{...b,phone}:b);

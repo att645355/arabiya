@@ -329,7 +329,7 @@ nav a{position:relative}
 .cc2-actions{display:flex;gap:8px;margin-top:12px}
 .cc2-actions .btn{flex:1;margin:0;padding:11px 6px;font-size:13px}
 .cc2-fullmsg{margin-top:12px;background:#fff4dc;border:1px solid #f2c566;color:#5b3b00;border-radius:11px;padding:9px;text-align:center;font-size:12.5px;font-weight:800}
-.hero-card{display:flex;align-items:center;justify-content:space-between;gap:12px;background:linear-gradient(135deg,#10203f,#1d3a78);color:#fff;border-radius:0 0 22px 22px;padding:52px 18px 22px;margin:-14px -14px 16px;border-bottom:4px solid #f59e0b;box-shadow:0 6px 18px rgba(23,35,59,.16)}
+.hero-card{display:flex;align-items:center;padding-top:30px!important;padding-bottom:16px!important;justify-content:space-between;gap:12px;background:linear-gradient(135deg,#10203f,#1d3a78);color:#fff;border-radius:0 0 22px 22px;padding:52px 18px 22px;margin:-14px -14px 16px;border-bottom:4px solid #f59e0b;box-shadow:0 6px 18px rgba(23,35,59,.16)}
 .hero-card .hc-ico svg{width:74px;height:74px}
 .hero-card h2{font-size:23px}
 .hero-card small{color:#f59e0b;font-weight:800;font-size:12px}
@@ -402,6 +402,35 @@ nav a{position:relative}
 .waitb .wb-tx{flex:1;min-width:0}
 .waitb .wb-tx b{display:block;font-size:13px;font-weight:800;color:#5b3b00}
 .waitb .wb-tx span{display:block;font-size:11.5px;font-weight:700;color:#8a6a2a;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bk-hero{background:linear-gradient(150deg,#0d1c38 0%,#16305e 100%);border-radius:18px;padding:16px;color:#fff;margin-bottom:18px}
+.bk-h1{font-size:18px;font-weight:800;display:flex;align-items:center;gap:7px}
+.bk-h1 svg{width:19px;height:19px;color:var(--accent)}
+.bk-h2{font-size:12.5px;color:#c7d2ea;margin-top:5px;font-weight:700}
+.bk-chip{display:inline-block;margin-top:11px;background:rgba(245,158,11,.16);color:#ffce6a;font-size:11.5px;font-weight:800;border-radius:9px;padding:5px 10px}
+.bk-sec{margin-bottom:18px}
+.bk-lbl{font-size:11.5px;font-weight:800;color:#9aa3b5;margin:0 2px 9px;letter-spacing:.3px}
+.bk-types{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.bk-type{border:1.5px solid #e6eaf2;background:#fff;border-radius:14px;padding:11px 5px;font:inherit;cursor:pointer;text-align:center;transition:border-color .15s,background .15s}
+.bk-type .t{display:block;font-size:11.5px;font-weight:700;color:#7b8496;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bk-type .p{display:block;font-size:14.5px;font-weight:800;color:var(--ink);margin-top:3px}
+.bk-type.on{border-color:#1d4ed8;background:#eef2ff}
+.bk-type.on .t{color:#1d4ed8}
+.bk-type.on .p{color:#1d4ed8}
+.bk-rows{background:#fff;border-radius:14px;padding:2px 14px;margin-bottom:14px;box-shadow:0 1px 2px rgba(16,32,63,.05)}
+.bk-row{display:flex;justify-content:space-between;gap:10px;padding:12px 0;font-size:13px;font-weight:700;color:#7b8496}
+.bk-row+.bk-row{border-top:1px solid #f1f3f8}
+.bk-row b{color:var(--ink);font-weight:800}
+.bk-cta{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.bk-cta .amt{font-size:13px;font-weight:800;color:#fff;background:rgba(255,255,255,.18);border-radius:11px;padding:7px 11px}
+.pay-top{background:linear-gradient(150deg,#0d1c38,#16305e);border-radius:18px;padding:18px;color:#fff;margin-bottom:16px;text-align:center}
+.pay-top .lbl{font-size:12px;font-weight:700;color:#c7d2ea}
+.pay-top .amt{font-size:32px;font-weight:800;margin-top:6px;color:#fff}
+.pay-top .amt small{font-size:14px;font-weight:700;color:var(--accent)}
+.pay-top .meta{font-size:12px;font-weight:700;color:#c7d2ea;margin-top:6px}
+.pe-in{width:100%;margin-top:9px;text-align:center;background:#f4f6fb;border:0;border-radius:12px;padding:10px;font:inherit;font-size:14px;font-weight:700;color:var(--ink)}
+.pe-in:focus{outline:2px solid rgba(29,78,216,.2)}
+.card.prof .big{position:relative;margin-bottom:26px}
+.pe-photo{position:absolute;bottom:-22px;left:50%;transform:translateX(-50%);font-size:10px;font-weight:800;color:#fff;background:rgba(16,32,63,.78);padding:3px 9px;border-radius:99px;cursor:pointer;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -587,7 +616,6 @@ function pagePoints(){
           </div>
           <div class="cc2-seats">
             <div class="cc2-srow"><span><b>${st.booked}</b> من ${c.seats} محجوز · ${st.paid} دفعوا</span>${closed?`<span class="cc2-left warn">${full?'كاملة':'مقفولة'}</span>`:`<span class="cc2-left ${left<=3?'warn':''}">${left} فاضل</span>`}</div>
-            <div class="cc2-bar"><i style="width:${pct}%"></i></div>
           </div>
           ${c.payMode==='now'?'':`<div class="cc2-confirm">${I.clock} تأكيد الحجز قبل ${esc(c.confirmBy||'')}</div>`}
           ${closed?`<div class="cc2-fullmsg">${full?'العربية كاملة — مفيش كراسي':'الحجز اتقفل'}</div>`
@@ -643,7 +671,7 @@ function pageCar(cid){
         <div class="point-ic">${I.car}</div>
         <div><h3 style="font-size:17px;font-weight:800">${esc(c.desc)}</h3></div>
       </div>
-      ${d?`<button class="drv-card" onclick="location.hash='#/drv/${esc(d.id||'')}'">${avatar(d.phone,d.name,44)}<span class="nmx"><b>${esc(d.name)}${vbadge(d)}</b><span>السواق — اضغط تشوف بياناته</span></span><span class="go">${I.chev}</span></button>`:''}
+      ${d?`<div class="drv-card">${avatar(d.phone,d.name,44)}<span class="nmx"><b>${esc(d.name)}${vbadge(d)}</b></span></div>`:''}
       <div class="kv" style="margin-top:10px"><span class="k">\u0646\u0642\u0637\u0629 \u0627\u0644\u0627\u0646\u0637\u0644\u0627\u0642</span><span class="v">${p?p.name:''}</span></div>
       ${c.departAt?`<div class="kv"><span class="k">\u0645\u064a\u0639\u0627\u062f \u0627\u0644\u0639\u0631\u0628\u064a\u0629</span><span class="v">${esc(c.departAt)}</span></div>`:''}<div class="kv"><span class="k">\u062a\u0623\u0643\u064a\u062f \u0627\u0644\u062d\u062c\u0632 \u0642\u0628\u0644</span><span class="v">${esc(c.confirmBy)}</span></div><div class="kv"><span class="k">طريقة الدفع</span><span class="v" style="font-weight:800;color:#1d4ed8">${c.payMode==="now"?"ادفع على طول":"احجز وبعدين ادفع"}</span></div><p class="sub" style="margin:8px 0 0">${c.payMode==="now"?"بتحجز وتحوّل فودافون كاش وتبعت صورة التحويل في نفس الخطوة، والحجز بيتأكد بعد مراجعة الإدارة.":"بتحجز كرسيك الأول، وتدفع فودافون كاش قبل آخر معاد التأكيد عشان الحجز يتأكد."}</p>
       ${c.dateISO?`<div class="kv"><span class="k">التاريخ</span><span class="v">${carDate(c)}</span></div>`:''}
@@ -653,7 +681,6 @@ function pageCar(cid){
     </div>
     <div class="cta-bar"><div class="cta-inner">
       <button class="btn" ${full?'disabled aria-disabled="true"':`onclick="location.hash='#/form/${c.pointId}/${c.id}'"`}>${full?'العربية كاملة':'\u0627\u062d\u062c\u0632 \u0643\u0631\u0633\u064a'}</button>
-      <button class="btn ghost" data-copylink="${c.id}">${I.copy} \u0627\u0646\u0633\u062e \u0644\u064a\u0646\u0643 \u0627\u0644\u0639\u0631\u0628\u064a\u0629</button>
     </div></div>`;
   wireCopy();
   const mb = document.getElementById('carMenuBtn'), ml = document.getElementById('carMenuList');
@@ -746,23 +773,28 @@ function pageForm(pid, cid, intent){
   app.innerHTML = `
     <button class="back" onclick="location.hash='#/'">${I.chev} كل النقط</button>
     <h2 class="title">احجز كرسي</h2>
-    <p class="sub">${esc(c.desc)}${c.payMode==='now'?'':' — تأكيد الحجز قبل '+esc(c.confirmBy)}${c.dateISO?' — '+carDate(c):''}</p>
-    ${c.photo?`<img src="${c.photo}" alt="" style="width:100%;max-height:180px;object-fit:cover;border-radius:14px;margin-bottom:12px">`:''}
-    <label style="margin-top:0">ميعاد العربية</label>
-    <p class="sub" id="carTimeTxt" style="margin:-6px 0 14px">${esc(carWhen)}</p>
-    <div class="chip-row" id="typeChips">
-      ${Object.entries(TYPES).filter(([id])=>tripsOf(c).includes(id)).map(([id,t])=>`<button class="chip ${id===curType?'on':''}" data-type="${id}">${t.name} — ${carPrice(c,id)} ج</button>`).join('')}
+    <div class="bk-hero">
+      <div class="bk-h1">${I.car} ${esc(c.desc)}</div>
+      <div class="bk-h2" id="carTimeTxt">${esc(carWhen)}</div>
+      ${c.payMode==='now'?'<div class="bk-chip">ادفع على طول</div>':`<div class="bk-chip">تأكيد الحجز قبل ${esc(c.confirmBy)}</div>`}
     </div>
-    <div class="card">
-      <div class="kv"><span class="k">الاسم</span><span class="v">${esc(me.name)}</span></div>
-      <div class="kv"><span class="k">رقم الموبايل</span><span class="v" style="direction:ltr">${esc(me.phone)}</span></div>
-      ${c.dateISO?`<div class="kv"><span class="k">اليوم</span><span class="v">${carDate(c)}</span></div>`:''}
-      ${c.departAt?`<div class="kv"><span class="k">ميعاد العربية</span><span class="v">${esc(c.departAt)}</span></div>`:''}
+    <div class="bk-sec">
+      <div class="bk-lbl">نوع الرحلة</div>
+      <div class="bk-types" id="typeChips">
+        ${Object.entries(TYPES).filter(([id])=>tripsOf(c).includes(id)).map(([id,t])=>`<button class="bk-type ${id===curType?'on':''}" data-type="${id}"><span class="t">${t.name}</span><span class="p">${carPrice(c,id)} ج</span></button>`).join('')}
+      </div>
+    </div>
+    <div class="bk-sec">
+      <div class="bk-lbl">بياناتك</div>
+      <div class="bk-rows">
+        <div class="bk-row"><span>الاسم</span><b>${esc(me.name)}</b></div>
+        <div class="bk-row"><span>الموبايل</span><b dir="ltr">${esc(me.phone)}</b></div>
+      </div>
       <label for="fBranch">المحطة أو المكان اللي هتركب منه</label>
       <input id="fBranch" type="text" value="${esc(me.branch||'')}" placeholder="اكتب المحطة أو المكان اللي هتركب منه" autocomplete="off">
     </div>
     <div class="cta-bar"><div class="cta-inner">
-      <button class="btn" id="nextBtn">تأكيد الحجز</button>
+      <button class="btn bk-cta" id="nextBtn"><span>تأكيد الحجز</span><span class="amt" id="nextPrice">${carPrice(c,curType)} ج</span></button>
     </div></div>
   `;
   document.getElementById('nextBtn').onclick = ()=>{
@@ -785,10 +817,11 @@ function pageForm(pid, cid, intent){
     store.bookings = all;
     location.hash = ((intent==='now' || (c.payMode || store.settings.payMode)==='now') ? '#/pay/' : '#/bookings/') + id;
   };
-  app.querySelectorAll('#typeChips .chip').forEach(ch=>{
+  app.querySelectorAll('#typeChips [data-type]').forEach(ch=>{
     ch.onclick = ()=>{
       curType = ch.dataset.type;
-      app.querySelectorAll('#typeChips .chip').forEach(x=>x.classList.toggle('on', x===ch));
+      app.querySelectorAll('#typeChips [data-type]').forEach(x=>x.classList.toggle('on', x===ch));
+      const np=document.getElementById('nextPrice'); if(np) np.textContent = carPrice(c,curType)+' ج';
     };
   });
 }
@@ -836,10 +869,13 @@ function pagePay(id){
   if(store.user.phone!==b.phone){ location.hash='#/bookings'; return; }
   if(b.status==='confirmed'||b.status==='review'){ location.hash = '#/done/'+id; return; }
   app.innerHTML = `
-    <h2 class="title">الدفع — فودافون كاش</h2>
-    <p class="sub">آخر خطوة قبل تأكيد الحجز</p>
+    <h2 class="title">الدفع</h2>
+    <div class="pay-top">
+      <div class="lbl">المبلغ المطلوب</div>
+      <div class="amt">${b.price} <small>جنيه</small></div>
+      <div class="meta">${esc((store.cars.find(x=>x.id===b.carId)||{}).desc||'')}${b.dateText?' · '+esc(b.dateText):''}${b.startText?' · '+esc(b.startText):''}</div>
+    </div>
     <div class="card">
-      <div class="kv"><span class="k">المبلغ المطلوب</span><span class="v">${b.price} جنيه</span></div>
       <div class="ewl"><img src="assets/wallets/vf.png" width="56" height="56" style="border-radius:13px;object-fit:cover;background:#fff;box-shadow:0 1px 3px #0002" alt="فودافون كاش"><b>فودافون كاش</b></div>
       <div class="kv"><span class="k">حوّل ${b.price} جنيه على الرقم ده</span></div>
       <div class="ewn"><div class="pay-num">${VCASH_NUMBER}</div><button class="ewc" id="cpNum">نسخ</button></div>
@@ -1537,6 +1573,7 @@ function pageAdminCar(cid){
     store.bookings = all; acQ=''; pageAdminCar(cid); toast('اتضاف الراكب');
   });
 }
+let profEdit = false;
 function pageSettings(){
   if(AUTH_ON){ if(!authReady) return authWait(); if(!authUser){ location.hash='#/login'; return; } }
   const me = store.user;
@@ -1544,34 +1581,8 @@ function pageSettings(){
   const u = me || {name:(authUser&&authUser.displayName)||'', phone:'', branch:'', photo:''};
   const email = AUTH_ON && authUser ? authUser.email : '';
   const gate = AUTH_ON ? '' : 'disabled';
+  const ed = profEdit;
   app.innerHTML = `
-    <button class="back" onclick="history.length>1?history.back():location.hash='#/'">${I.chev} رجوع</button>
-    <div class="card prof">
-      <div class="cover"></div>
-      <div class="big">${avatar(u.phone,u.name,96)}</div>
-      <div class="nm">${esc(u.name)}${badgeFor(u.phone,u.name)}</div>
-      <div class="un">${esc(u.phone||'')}${isAdminUser()?' · الإدارة':''}</div>
-      <div style="margin-top:12px;display:flex;gap:8px"><button class="btn ghost" id="pEditBtn" style="flex:1">تعديل البيانات</button><button class="btn ghost" id="pPassBtn" style="flex:1">تعديل كلمة المرور</button></div>
-      ${(()=>{ const mine = store.bookings.filter(b=>b.phone===u.phone && b.status!=='cancelled'); return `<div class="pstats"><div><b>${mine.length}</b><span>حجوزات</span></div><div><b>${mine.filter(b=>b.status==='confirmed').length}</b><span>مؤكدة</span></div></div>`; })()}
-    </div>
-    <div class="card" id="pForm" style="display:none">
-      <h3 style="font-size:15px;font-weight:800">تعديل البروفايل</h3>
-      <div style="display:flex;align-items:center;gap:12px;margin:10px 0">${avatar(u.phone,u.name,64)}<div style="flex:1"><label style="margin-top:0">غيّر الصورة</label>${upSq('sPhoto')}</div></div>
-      <label for="sName">الاسم</label><input id="sName" type="text" value="${esc(u.name)}">
-      <label for="sPhone">رقم الموبايل</label><input id="sPhone" type="tel" inputmode="numeric" maxlength="11" value="${esc(u.phone)}" style="direction:ltr;text-align:right">
-      <label for="sEmail">الإيميل</label><input id="sEmail" type="email" ${gate} value="${esc(email)}" style="direction:ltr;text-align:right">
-      <label for="sCurE">الباسورد الحالي (مطلوب لتغيير الإيميل)</label><input id="sCurE" type="password" ${gate} autocomplete="current-password">
-      <label for="sBranch">المحطة أو المكان اللي هتركب منه</label><input id="sBranch" type="text" value="${esc(u.branch||'')}">
-      <div class="actions"><button class="btn" id="sSave">${I.check} احفظ البيانات</button><button class="btn ghost" id="sEmailSave" ${gate}>غيّر الإيميل</button></div>
-    </div>
-    <div class="card">
-      <h3 style="font-size:15px;font-weight:800">الباسورد</h3>
-      <label for="sCurP">الباسورد الحالي</label><input id="sCurP" type="password" ${gate} autocomplete="current-password">
-      <label for="sNewP">الباسورد الجديد (٦ أحرف على الأقل)</label><input id="sNewP" type="password" ${gate} autocomplete="new-password">
-      <div class="actions"><button class="btn ghost" id="sPassSave" ${gate}>غيّر الباسورد</button></div>
-    </div>
-    ${AUTH_ON?'':'<div class="note">تغيير الإيميل والباسورد بيشتغل أول ما الحساب يتربط بالسيرفر. دلوقتي البيانات والصورة بس بتتحفظ على جهازك.</div>'}
-    ${isAdminUser()?`<div style="margin-top:6px"><button class="btn ghost" style="width:100%" onclick="location.hash='#/admin'">${I.gear} لوحة التحكم${pendingReqs().length?` (${pendingReqs().length})`:''}</button></div>`:''}
     <div class="carmenu">
       <button class="cm-btn" id="profMenuBtn" aria-label="خيارات الملف"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg></button>
       <div class="cm-list" id="profMenuList" hidden>
@@ -1579,40 +1590,79 @@ function pageSettings(){
         <button id="pmPass">تغيير كلمة المرور</button>
       </div>
     </div>
+    <button class="back" onclick="history.length>1?history.back():location.hash='#/'">${I.chev} رجوع</button>
+    <div class="card prof">
+      <div class="cover"></div>
+      <div class="big">${avatar(u.phone,u.name,96)}${ed?`<label class="pe-photo" for="pePhoto">تغيير الصورة</label><input id="pePhoto" type="file" accept="image/*" hidden>`:''}</div>
+      ${ed?`<input class="pe-in" id="peName" value="${esc(u.name)}" placeholder="الاسم">`:`<div class="nm">${esc(u.name)}${badgeFor(u.phone,u.name)}</div>`}
+      ${ed?`<input class="pe-in" id="pePhone" type="tel" inputmode="numeric" maxlength="11" value="${esc(u.phone)}" dir="ltr" placeholder="رقم الموبايل">`:`<div class="un">${esc(u.phone||'')}${isAdminUser()?' · الإدارة':''}</div>`}
+      ${ed?`<input class="pe-in" id="peEmail" type="email" ${gate} value="${esc(email)}" dir="ltr" placeholder="الإيميل">`:(email?`<div class="un" dir="ltr">${esc(email)}</div>`:'')}
+      ${ed?`<input class="pe-in" id="peBranch" value="${esc(u.branch||'')}" placeholder="المحطة أو المكان اللي هتركب منه">`:(u.branch?`<div class="un">${esc(u.branch)}</div>`:'')}
+      ${(()=>{ const mine = store.bookings.filter(b=>b.phone===u.phone && b.status!=='cancelled'); return `<div class="pstats"><div><b>${mine.length}</b><span>حجوزات</span></div><div><b>${mine.filter(b=>b.status==='confirmed').length}</b><span>مؤكدة</span></div></div>`; })()}
+      ${ed?`<div class="actions" style="margin-top:14px"><button class="btn" id="peSave">${I.check} احفظ</button><button class="linkbtn" id="peCancel">إلغاء</button></div>`:''}
+    </div>
+    ${AUTH_ON?'':'<div class="note">تغيير الإيميل والباسورد بيشتغل أول ما الحساب يتربط بالسيرفر.</div>'}
+    ${isAdminUser()?`<div style="margin-top:6px"><button class="btn ghost" style="width:100%" onclick="location.hash='#/admin'">${I.gear} لوحة التحكم${pendingReqs().length?` (${pendingReqs().length})`:''}</button></div>`:''}
     <a class="lo" id="sOut" ${AUTH_ON?'':'hidden'}>تسجيل خروج</a>
   `;
-  document.getElementById('pEditBtn').onclick = ()=>{ const f=document.getElementById('pForm'); f.style.display=''; try{ f.scrollIntoView({block:'start'}); }catch(e){} };
-  document.getElementById('pPassBtn').onclick = ()=>{ const pc=document.getElementById('sCurP'); if(pc){ try{ pc.closest('.card').scrollIntoView({block:'center'}); }catch(e){} } };
   (()=>{ const mb=document.getElementById('profMenuBtn'), ml=document.getElementById('profMenuList');
     if(!mb||!ml) return;
     mb.onclick = e=>{ e.stopPropagation(); ml.hidden = !ml.hidden; };
     document.addEventListener('click', ()=>{ if(!ml.hidden) ml.hidden = true; });
-    document.getElementById('pmEdit').onclick = ()=>{ ml.hidden=true; document.getElementById('pEditBtn').click(); };
-    document.getElementById('pmPass').onclick = ()=>{ ml.hidden=true; document.getElementById('pPassBtn').click(); };
+    document.getElementById('pmEdit').onclick = ()=>{ ml.hidden=true; profEdit = !profEdit; pageSettings(); };
+    document.getElementById('pmPass').onclick = ()=>{ ml.hidden=true; location.hash='#/pass'; };
   })();
-  const _sub = String(location.hash).split('/')[2] || '';
-  if(_sub==='edit'){ const f=document.getElementById('pForm'); f.style.display=''; setTimeout(()=>{ try{ f.scrollIntoView({block:'start'}); }catch(e){} }, 60); }
-  if(_sub==='pass'){ const pc=document.getElementById('sCurP'); if(pc){ try{ pc.closest('.card').scrollIntoView({block:'center'}); }catch(e){} } }
-  const val = id => document.getElementById(id).value.trim();
-  document.getElementById('sSave').onclick = async ()=>{
-    const name = val('sName'), phone = val('sPhone'), branch = val('sBranch');
-    let ok = true; const mark=(id,bad)=>{ document.getElementById(id).classList.toggle('err',bad); if(bad) ok=false; };
-    mark('sName', name.length<2); mark('sPhone', !/^01[0-9]{9}$/.test(phone)); if(!ok) return;
-    const f = document.getElementById('sPhoto').files[0];
-    const photo = f ? await readPhoto(f) : (u.photo||'');
-    const old = u.phone, nu = {...u, name, phone, branch, photo, uid:(authUser?authUser.uid:u.uid), email:(authUser?authUser.email:u.email)};
-    store.user = nu;
-    const us = store.users.filter(x=>x.phone!==old && x.phone!==phone); us.push({...nu, createdAt:u.createdAt||Date.now()}); store.users = us;
-    if(old && old!==phone) store.bookings = store.bookings.map(b=>b.phone===old?{...b,phone}:b);
-    toast('اتحفظت البيانات'); pageSettings();
-  };
+  if(ed){
+    let newPhoto = null;
+    const ph = document.getElementById('pePhoto');
+    if(ph) ph.onchange = async e=>{ const f=e.target.files[0]; if(f){ newPhoto = await readPhoto(f); const big=document.querySelector('.card.prof .big'); if(big) big.innerHTML = avatar(u.phone,u.name,96,newPhoto); } };
+    document.getElementById('peCancel').onclick = ()=>{ profEdit=false; pageSettings(); };
+    document.getElementById('peSave').onclick = async ()=>{
+      const g = id => { const el=document.getElementById(id); return el?el.value.trim():''; };
+      const name=g('peName'), phone=g('pePhone'), branch=g('peBranch'), nemail=g('peEmail');
+      let ok=true; const mark=(id,bad)=>{ const el=document.getElementById(id); if(el) el.classList.toggle('err',bad); if(bad) ok=false; };
+      mark('peName', name.length<2); mark('pePhone', !/^01[0-9]{9}$/.test(phone)); if(!ok){ toast('راجع الاسم والرقم'); return; }
+      const old = u.phone, nu = {...u, name, phone, branch, photo:(newPhoto||u.photo||''), uid:(authUser?authUser.uid:u.uid), email:(authUser?authUser.email:u.email)};
+      store.user = nu;
+      const us = store.users.filter(x=>x.phone!==old && x.phone!==phone); us.push({...nu, createdAt:u.createdAt||Date.now()}); store.users = us;
+      if(old && old!==phone) store.bookings = store.bookings.map(b=>b.phone===old?{...b,phone}:b);
+      if(AUTH_ON && authUser && nemail && nemail!==authUser.email){
+        try{ await authUser.updateEmail(nemail); toast('اتغير الإيميل'); }
+        catch(err){ toast('الإيميل محتاج تسجيل دخول جديد عشان يتغير'); }
+      }
+      profEdit=false; pageSettings(); toast('اتحفظت البيانات');
+    };
+  }
   if(AUTH_ON){
-    const reauth = async cur => { const cr = firebase.auth.EmailAuthProvider.credential(authUser.email, cur); await authUser.reauthenticateWithCredential(cr); };
-    const fail = e => toast(e && e.code==='auth/wrong-password' ? 'الباسورد الحالي غلط' : 'معرفناش نكمل، جرّب تاني');
-    document.getElementById('sEmailSave').onclick = async ()=>{ try{ const ne = val('sEmail'); if(!/^\S+@\S+\.\S+$/.test(ne)) return toast('اكتب إيميل صح'); await reauth(document.getElementById('sCurE').value); await authUser.updateEmail(ne); toast('اتغير الإيميل'); pageSettings(); }catch(e){ fail(e); } };
-    document.getElementById('sPassSave').onclick = async ()=>{ try{ const np = document.getElementById('sNewP').value; if(np.length<6) return toast('الباسورد لازم ٦ أحرف على الأقل'); await reauth(document.getElementById('sCurP').value); await authUser.updatePassword(np); toast('اتغير الباسورد'); pageSettings(); }catch(e){ fail(e); } };
     document.getElementById('sOut').onclick = ()=>{ fbAuth.signOut(); location.hash='#/'; };
   }
+}
+
+function pagePass(){
+  if(AUTH_ON){ if(!authReady) return authWait(); if(!authUser){ location.hash='#/login'; return; } }
+  const gate = AUTH_ON ? '' : 'disabled';
+  app.innerHTML = `
+    <button class="back" onclick="location.hash='#/settings'">${I.chev} رجوع</button>
+    <h2 class="title">تغيير كلمة المرور</h2>
+    <p class="sub">اكتب الباسورد الحالي والباسورد الجديد.</p>
+    <div class="card">
+      <label for="pwCur">الباسورد الحالي</label><input id="pwCur" type="password" ${gate} autocomplete="current-password">
+      <label for="pwNew">الباسورد الجديد (٦ أحرف على الأقل)</label><input id="pwNew" type="password" ${gate} autocomplete="new-password">
+      <div class="actions"><button class="btn" id="pwSave" ${gate}>${I.check} احفظ كلمة المرور</button></div>
+    </div>
+  `;
+  const btn = document.getElementById('pwSave');
+  if(!btn) return;
+  btn.onclick = async ()=>{
+    const cur = document.getElementById('pwCur').value, np = document.getElementById('pwNew').value;
+    if(np.length<6){ toast('الباسورد لازم ٦ أحرف على الأقل'); return; }
+    try{
+      const cr = firebase.auth.EmailAuthProvider.credential(authUser.email, cur);
+      await authUser.reauthenticateWithCredential(cr);
+      await authUser.updatePassword(np);
+      toast('اتغيرت كلمة المرور'); location.hash='#/settings';
+    }catch(e){ toast(e && e.code==='auth/wrong-password' ? 'الباسورد الحالي غلط' : 'معرفناش نكمل، جرّب تاني'); }
+  };
 }
 /* ---------- مكان العربية (مشاركة مباشرة من السواق للركاب المحجوزين بس) ---------- */
 let LIVE = {};          /* carId -> {lat,lng,acc,ts,driverUid,riders} (بيتملي من فايرستور في نسخة الربط) */
@@ -1771,6 +1821,7 @@ function route(){
   else if(seg[0]==='pay' && seg[1]) pagePay(seg[1]);
   else if(seg[0]==='done' && seg[1]) pageDone(seg[1]);
   else if(seg[0]==='settings') pageSettings();
+  else if(seg[0]==='pass') pagePass();
   else if(seg[0]==='admin') pageAdmin();
   else if(seg[0]==='newcar') pageNewCar();
   else if(seg[0]==='acar' && seg[1]) pageAdminCar(seg[1]);

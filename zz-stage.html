@@ -528,7 +528,7 @@ function pageRegister(pid, tid){
     <div class="asub">سجّل بياناتك مرة واحدة قبل ما تحجز</div>
     <input id="rName" class="ai" type="text" placeholder="الاسم" autocomplete="name" value="${AUTH_ON&&authUser&&authUser.displayName?esc(authUser.displayName):''}">
     <input id="rPhone" class="ai" type="tel" inputmode="numeric" maxlength="11" placeholder="رقم الموبايل (01xxxxxxxxx)" autocomplete="tel">
-    <input id="rBranch" class="ai" type="text" placeholder="العنوان أو الفرع (اختياري)">
+    <input id="rBranch" class="ai" type="text" placeholder="المحطة أو المكان اللي هتركب منه (اختياري)">
     <div class="aup">${upSq('rPhoto')}<span>صورتك (اختياري)</span></div>
     <button class="abtn" id="regBtn">سجّل وكمّل الحجز</button></div>
     <div class="ab3"><a onclick="location.hash='#/'">› رجوع للرئيسية</a></div></div>`;
@@ -590,8 +590,8 @@ function pageForm(pid, cid){
       <div class="kv"><span class="k">رقم الموبايل</span><span class="v" style="direction:ltr">${esc(me.phone)}</span></div>
       ${c.dateISO?`<div class="kv"><span class="k">اليوم</span><span class="v">${carDate(c)}</span></div>`:''}
       ${c.departAt?`<div class="kv"><span class="k">ميعاد العربية</span><span class="v">${esc(c.departAt)}</span></div>`:''}
-      <label for="fBranch">العنوان أو الفرع</label>
-      <input id="fBranch" type="text" value="${esc(me.branch||'')}" placeholder="اكتب العنوان أو الفرع" autocomplete="off">
+      <label for="fBranch">المحطة أو المكان اللي هتركب منه</label>
+      <input id="fBranch" type="text" value="${esc(me.branch||'')}" placeholder="اكتب المحطة أو المكان اللي هتركب منه" autocomplete="off">
     </div>
     <div class="cta-bar"><div class="cta-inner">
       <button class="btn" id="nextBtn">تأكيد الحجز</button>
@@ -846,7 +846,7 @@ function pageLogin(pid, cid, mode){
       <input id="lName" class="ai" type="text" autocomplete="name" placeholder="الاسم">
       <input id="lMail" class="ai" type="email" autocapitalize="none" autocomplete="username" placeholder="الإيميل" style="direction:ltr">
       <input id="lPhone" class="ai" type="tel" inputmode="numeric" maxlength="11" autocomplete="tel" placeholder="رقم الموبايل (01xxxxxxxxx)">
-      <input id="lBranch" class="ai" type="text" placeholder="العنوان أو الفرع (اختياري)">
+      <input id="lBranch" class="ai" type="text" placeholder="المحطة أو المكان اللي هتركب منه (اختياري)">
       <input id="lPass" class="ai" type="password" autocomplete="new-password" placeholder="الباسورد (6 أحرف أو أكتر)" style="direction:ltr">
       <div class="aup">${upSq('lPhoto')}<span>صورتك (اختياري)</span></div>`
     :`<input id="lMail" class="ai" type="email" autocapitalize="none" autocomplete="username" placeholder="الإيميل" style="direction:ltr">
@@ -897,7 +897,7 @@ function pageGSetup(){
     <p class="aterm" style="margin:0 0 12px">دخلت بحساب <b dir="ltr">${esc(u.email||'')}</b></p>
     <input id="gName" class="ai" type="text" placeholder="الاسم" value="${esc(u.displayName||'')}">
     <input id="gPhone" class="ai" type="tel" inputmode="numeric" maxlength="11" placeholder="رقم الموبايل (01xxxxxxxxx)">
-    <input id="gBranch" class="ai" type="text" placeholder="العنوان أو الفرع (اختياري)">
+    <input id="gBranch" class="ai" type="text" placeholder="المحطة أو المكان اللي هتركب منه (اختياري)">
     <input id="gPass" class="ai" type="password" autocomplete="new-password" placeholder="باسورد (اختياري، عشان تدخل بالإيميل بعدين)" style="direction:ltr">
     <div class="aup">${upSq('gPhoto')}<span>صورتك (اختياري)</span></div>
     <div id="authErr" class="aterm" style="display:none;color:var(--danger);font-weight:700"></div>
@@ -1119,7 +1119,7 @@ function pageAdmin(){
       <input id="naMail" type="email" style="direction:ltr;text-align:right" autocomplete="off">
       <label for="naPass">الباسورد</label>
       <input id="naPass" type="text" style="direction:ltr;text-align:right" placeholder="6 حروف أو أكتر" autocomplete="off">
-      <label for="naBranch">العنوان أو الفرع (اختياري)</label>
+      <label for="naBranch">المحطة أو المكان اللي هتركب منه (اختياري)</label>
       <input id="naBranch" type="text" autocomplete="off">
       <label for="naPhoto">صورة (اختياري)</label>
       ${upSq('naPhoto')}
@@ -1367,7 +1367,7 @@ function pageSettings(){
       <div style="display:flex;align-items:center;gap:12px;margin:10px 0">${avatar(u.phone,u.name,64)}<div style="flex:1"><label style="margin-top:0">غيّر الصورة</label>${upSq('sPhoto')}</div></div>
       <label for="sName">الاسم</label><input id="sName" type="text" value="${esc(u.name)}">
       <label for="sPhone">رقم الموبايل</label><input id="sPhone" type="tel" inputmode="numeric" maxlength="11" value="${esc(u.phone)}" style="direction:ltr;text-align:right">
-      <label for="sBranch">العنوان أو الفرع</label><input id="sBranch" type="text" value="${esc(u.branch||'')}">
+      <label for="sBranch">المحطة أو المكان اللي هتركب منه</label><input id="sBranch" type="text" value="${esc(u.branch||'')}">
       <div class="actions"><button class="btn" id="sSave">${I.check} احفظ البيانات</button></div>
     </div>
     <div class="card">
@@ -1495,7 +1495,7 @@ function pageDriver(id){
         <div class="kv"><span class="k">راكب منين</span><span class="v">${esc((findPoint(b.pointId)||{}).name||'')}</span></div>
         <div class="kv"><span class="k">النوع</span><span class="v">${esc(b.typeName||'')}</span></div>
         <div class="kv"><span class="k">الوقت</span><span class="v">${esc(b.dateText||'')} — ${esc(b.startText||'')}${b.endText?' إلى '+esc(b.endText):''}</span></div>
-        ${b.branch?`<div class="kv"><span class="k">العنوان أو الفرع</span><span class="v">${esc(b.branch)}</span></div>`:''}
+        ${b.branch?`<div class="kv"><span class="k">المحطة أو المكان اللي هتركب منه</span><span class="v">${esc(b.branch)}</span></div>`:''}
         <div class="actions"><a class="btn" style="text-decoration:none" href="tel:${esc(b.phone)}">${I.phoneCall} اتصل</a></div>
       </div>`).join('')}`;
     }).join('')}

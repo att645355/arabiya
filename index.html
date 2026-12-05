@@ -1387,7 +1387,7 @@ function pageAdmin(){
   let dayTxt = '';
   try{ dayTxt = new Date().toLocaleDateString('ar-EG',{weekday:'long',day:'numeric',month:'long'}); }catch(e){ dayTxt=''; }
   app.innerHTML = `
-    ${adHead('أهلاً يا '+first, esc(dayTxt), 'adDots', `<div class="pmenu" id="adMenu" hidden style="left:0;right:auto"><button data-go="#/newcar">ضيف عربية</button><button data-go="#/reqs">طلبات الحجز</button><button data-go="#/accounts">الحسابات</button><button data-go="#/drivers">السواقين</button><button data-go="#/pays">تأكيد طلبات الدفع</button></div>`)}
+    ${adHead('أهلاً يا '+first, esc(dayTxt))}
     <div class="ad-stats">
       <div><b>${pr.length}</b><span>طلب حجز</span></div>
       <div><b>${rv.length}</b><span>دفع للمراجعة</span></div>
@@ -1411,7 +1411,7 @@ function pageReqs(){
   const list = pendingReqs().slice().sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
   app.innerHTML = `
     <button class="back" onclick="location.hash='#/admin'">${I.chev} لوحة التحكم</button>
-    ${adHead('طلبات الحجز', list.length?`${list.length} طلب مستني قرارك`:'مفيش طلبات دلوقتي', 'rqDots', `<div class="pmenu" id="rqMenu" hidden style="left:0;right:auto"><button id="rqClear">مسح جميع الطلبات</button></div>`)}
+    ${adHead('طلبات الحجز', list.length?`${list.length} طلب مستني قرارك`:'مفيش طلبات دلوقتي', 'rqDots', `<div class="pmenu" id="rqMenu" hidden style="left:0;right:auto"><button id="rqClear">مسح كل الطلبات</button></div>`)}
     ${list.length===0 ? `<div class="empty">${I.ticket}<br>مفيش طلبات حجز مستنية.</div>` : list.map(b=>{
       const c = store.cars.find(x=>x.id===b.carId), p = findPoint(b.pointId), d = c ? store.drivers.find(x=>x.id===c.driverId) : null;
       return `<div class="card booking-card">
@@ -2153,7 +2153,7 @@ route();
 </script>
 <script>
 (function(){
-  var B='2b4ea2f4';
+  var B='e85a788b';
   if(/[?&]b=/.test(location.search)) return;
   try{ if(sessionStorage.getItem('arb_b')===B) return; }catch(e){}
   setTimeout(function(){

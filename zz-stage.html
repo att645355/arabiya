@@ -280,6 +280,16 @@ nav a{position:relative}
 .drv-rate{display:flex;gap:6px;align-items:center;margin:-4px 0 12px;font-weight:800;color:#10203f}
 .drv-rate span{font-weight:600;color:#5b6b86;font-size:13px}
 .drv-rate svg{width:16px;height:16px;color:#e0a21b}
+.hero-card{display:flex;align-items:center;justify-content:space-between;gap:10px;background:linear-gradient(135deg,#10203f,#1d3a78);color:#fff;border-radius:20px;padding:18px 16px;margin:4px 0 14px;border-bottom:3px solid #f59e0b}
+.hero-card small{color:#f59e0b;font-weight:800;font-size:12px}
+.hero-card h2{font-size:21px;line-height:1.35;margin:4px 0 6px;font-weight:800}
+.hero-card em{font-style:normal;color:#f59e0b}
+.hero-card p{font-size:12.5px;color:#cdd7ee;line-height:1.5}
+.hc-ico svg{width:62px;height:62px;color:#f59e0b;opacity:.95}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 12px}
+.chip{border:1.5px solid #dfe3ee;background:#fff;color:#17233b;border-radius:999px;padding:8px 16px;font:700 13px system-ui;white-space:nowrap}
+.chip.on{background:#1d4ed8;border-color:#1d4ed8;color:#fff}
+.sec-h{font-size:18px;font-weight:800;color:#10203f;margin:6px 2px 10px}
 </style>
 </head>
 <body>
@@ -432,12 +442,14 @@ function toast(msg){
 }
 
 /* ---------- الصفحات ---------- */
+let homePt = '';
 function pagePoints(){
   const pts = allPoints();
-  const cars = [...store.cars].sort((a,b)=>String(a.dateISO||'9999').localeCompare(String(b.dateISO||'9999')));
+  const cars = [...store.cars].filter(c=>!homePt || c.pointId===homePt).sort((a,b)=>String(a.dateISO||'9999').localeCompare(String(b.dateISO||'9999')));
   app.innerHTML = `
-    <h2 class="title">رايح شبين الكوم؟</h2>
-    <p class="sub">اختار عربيتك، حدد ذهاب ولا عودة، واملأ مسج الحجز.</p>
+    <div class="hero-card"><div class="hc-txt"><small>العربية</small><h2>رايح شبين الكوم؟<br><em>احجز كرسيك من بدري</em></h2><p>اختار عربيتك، وادفع فودافون كاش، والحجز بيتأكد.</p></div><div class="hc-ico">${I.car}</div></div>
+    ${(()=>{ const used=[...new Set(store.cars.map(c=>c.pointId))].map(id=>findPoint(id)).filter(Boolean); return used.length>1 ? `<div class="chips"><button class="chip ${homePt?'':'on'}" data-pt="">الكل</button>${used.map(p=>`<button class="chip ${homePt===p.id?'on':''}" data-pt="${p.id}">${esc(p.name)}</button>`).join('')}</div>` : ''; })()}
+    <h3 class="sec-h">العربيات المتاحة</h3>
     ${cars.length===0?`<div class="empty">${I.car}<br>لسه مفيش عربيات متاحة دلوقتي.<br>الإدارة بتضيف عربيات جديدة على مدار الأسبوع.</div>`:`
     <div class="cars-row">${cars.map(c=>{
       const p = findPoint(c.pointId), st = carStats(c), left = seatsLeft(c), full = left<=0;
@@ -456,6 +468,7 @@ function pagePoints(){
     }).join('')}</div>`}
     <div class="note">الدفع فودافون كاش، والحجز بيتأكد بعد ما تحوّل وتكتب رقم العملية.</div>
   `;
+  app.querySelectorAll('[data-pt]').forEach(b=>b.onclick=()=>{ homePt=b.dataset.pt; pagePoints(); });
 }
 
 const seatCounts = c => { if(AUTH_ON && !isAdminUser()){ const t = MEM.seats[c.id] || {}; return {booked:Math.max(0,t.booked||0), paid:Math.max(0,t.paid||0)}; } const a=store.bookings.filter(b=>b.carId===c.id).map(seatPart); return {booked:a.reduce((x,p)=>x+p.booked,0), paid:a.reduce((x,p)=>x+p.paid,0)}; };

@@ -422,11 +422,8 @@ nav a{position:relative}
 .bk-row b{color:var(--ink);font-weight:800}
 .bk-cta{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .bk-cta .amt{font-size:13px;font-weight:800;color:#fff;background:rgba(255,255,255,.18);border-radius:11px;padding:7px 11px}
-.pay-top{background:linear-gradient(150deg,#0d1c38,#16305e);border-radius:18px;padding:18px;color:#fff;margin-bottom:16px;text-align:center}
-.pay-top .lbl{font-size:12px;font-weight:700;color:#c7d2ea}
-.pay-top .amt{font-size:32px;font-weight:800;margin-top:6px;color:#fff}
-.pay-top .amt small{font-size:14px;font-weight:700;color:var(--accent)}
-.pay-top .meta{font-size:12px;font-weight:700;color:#c7d2ea;margin-top:6px}
+.pay-amt{font-size:31px;font-weight:800;color:var(--ink);line-height:1.1}
+.pay-amt small{font-size:14px;font-weight:800;color:var(--muted)}
 .pe-in{width:100%;margin-top:9px;text-align:center;background:#f4f6fb;border:0;border-radius:12px;padding:10px;font:inherit;font-size:14px;font-weight:700;color:var(--ink)}
 .pe-in:focus{outline:2px solid rgba(29,78,216,.2)}
 .card.prof .big{position:relative;margin-bottom:26px}
@@ -879,10 +876,9 @@ function pagePay(id){
   if(b.status==='confirmed'||b.status==='review'){ location.hash = '#/done/'+id; return; }
   app.innerHTML = `
     <h2 class="title">الدفع</h2>
-    <div class="pay-top">
-      <div class="lbl">المبلغ المطلوب</div>
-      <div class="amt">${b.price} <small>جنيه</small></div>
-      <div class="meta">${esc((store.cars.find(x=>x.id===b.carId)||{}).desc||'')}${b.dateText?' · '+esc(b.dateText):''}${b.startText?' · '+esc(b.startText):''}</div>
+    <div class="bk-plain">
+      <div class="pay-amt">${b.price} <small>جنيه</small></div>
+      <div class="bk-p2">${esc((store.cars.find(x=>x.id===b.carId)||{}).desc||'')}${b.dateText?' · '+esc(b.dateText):''}${b.startText?' · '+esc(b.startText):''}</div>
     </div>
     <div class="card">
       <div class="ewl"><img src="assets/wallets/vf.png" width="56" height="56" style="border-radius:13px;object-fit:cover;background:#fff;box-shadow:0 1px 3px #0002" alt="فودافون كاش"><b>فودافون كاش</b></div>

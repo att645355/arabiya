@@ -338,7 +338,7 @@ const I = {
 };
 
 const VB='M22.25 12c0-1.43-.88-2.67-2.19-3.34.46-1.39.2-2.9-.81-3.91s-2.52-1.27-3.91-.81c-.66-1.31-1.91-2.19-3.34-2.19s-2.67.88-3.33 2.19c-1.4-.46-2.91-.2-3.92.81s-1.26 2.52-.8 3.91c-1.31.67-2.2 1.91-2.2 3.34s.89 2.67 2.2 3.34c-.46 1.39-.21 2.9.8 3.91s2.52 1.26 3.91.81c.67 1.31 1.91 2.19 3.34 2.19s2.68-.88 3.34-2.19c1.39.45 2.9.2 3.91-.81s1.27-2.52.81-3.91c1.31-.67 2.19-1.91 2.19-3.34z',VC='M9.13 17.34l-3.7-3.7 1.4-1.4 2.3 2.3 6.1-6.7 1.5 1.35z';
-const vbadge = () => `<svg class="vb" viewBox="0 0 24 24" aria-label="سواق موثّق"><title>سواق موثّق</title><defs><linearGradient id="vbg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9ccc3c"/><stop offset="1" stop-color="#4f8a00"/></linearGradient></defs><path d="${VB}" fill="url(#vbg)"/><path d="${VC}" fill="#fff"/></svg>`;
+const vbadge = (d) => (d && d.verified===false) ? '' : `<svg class="vb" viewBox="0 0 24 24" aria-label="سواق موثّق"><title>سواق موثّق</title><defs><linearGradient id="vbg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9ccc3c"/><stop offset="1" stop-color="#4f8a00"/></linearGradient></defs><path d="${VB}" fill="url(#vbg)"/><path d="${VC}" fill="#fff"/></svg>`;
 /* ---------- البيانات — نقاط الانطلاق قائمة بتكبر ---------- */
 const POINTS = [
   {id:'gamalia',  name:'الجمالية',        note:'الزقازيق — منطقة الجمالية'},
@@ -458,7 +458,7 @@ function pagePoints(){
         <div class="cc-body">
           <h4>${esc(c.desc)}</h4>
           <div class="cc-meta">${I.pin} ${p?esc(p.name):''}${carDate(c)?` · ${carDate(c)}`:''}${c.departAt?` · ${esc(c.departAt)}`:''}</div>
-          ${d?`<div class="cc-meta">${avatar(d.phone,d.name,18)}${esc(d.name)}${vbadge()}</div>`:''}
+          ${d?`<div class="cc-meta">${avatar(d.phone,d.name,18)}${esc(d.name)}${vbadge(d)}</div>`:''}
           <div class="cc-stats"><span>${st.booked}/${c.seats} حاجزين</span><span>${st.paid} دفعوا</span></div><div class="cc-stats"><span>${c.payMode==="now"?"ادفع على طول":"احجز وبعدين ادفع"}</span>${c.payMode==="now"?'':`<span>تأكيد قبل ${esc(c.confirmBy)}</span>`}</div>
           <div class="cc-foot">${full?`<span class="cc-full">خلصت — كامل العدد</span>`:bookClosed(c)?`<span class="cc-full">الحجز اتقفل</span>`:`<span class="cc-left">${left} كرسي فاضل</span>`}<span class="chev">${I.chev}</span></div>
           ${(full||bookClosed(c))?'':`<button class="btn" style="margin-top:10px" onclick="event.stopPropagation();location.hash='#/form/${c.pointId}/${c.id}'">احجز كرسي</button>`}
@@ -505,7 +505,7 @@ function pageCar(cid){
       <div style="display:flex;align-items:center;gap:12px">
         <div class="point-ic">${I.car}</div>
         <div><h3 style="font-size:17px;font-weight:800">${esc(c.desc)}</h3>
-        ${d?`<div class="meta" style="font-size:12.5px;color:var(--muted)">${avatar(d.phone,d.name,20)}${esc(d.name)}${vbadge()}</div>`:''}</div>
+        ${d?`<div class="meta" style="font-size:12.5px;color:var(--muted)">${avatar(d.phone,d.name,20)}${esc(d.name)}${vbadge(d)}</div>`:''}</div>
       </div>
       <div class="kv" style="margin-top:10px"><span class="k">\u0646\u0642\u0637\u0629 \u0627\u0644\u0627\u0646\u0637\u0644\u0627\u0642</span><span class="v">${p?p.name:''}</span></div>
       ${c.departAt?`<div class="kv"><span class="k">\u0645\u064a\u0639\u0627\u062f \u0627\u0644\u0639\u0631\u0628\u064a\u0629</span><span class="v">${esc(c.departAt)}</span></div>`:''}<div class="kv"><span class="k">\u062a\u0623\u0643\u064a\u062f \u0627\u0644\u062d\u062c\u0632 \u0642\u0628\u0644</span><span class="v">${esc(c.confirmBy)}</span></div><div class="kv"><span class="k">طريقة الدفع</span><span class="v" style="font-weight:800;color:#1d4ed8">${c.payMode==="now"?"ادفع على طول":"احجز وبعدين ادفع"}</span></div><p class="sub" style="margin:8px 0 0">${c.payMode==="now"?"بتحجز وتحوّل فودافون كاش وتبعت صورة التحويل في نفس الخطوة، والحجز بيتأكد بعد مراجعة الإدارة.":"بتحجز كرسيك الأول، وتدفع فودافون كاش قبل آخر معاد التأكيد عشان الحجز يتأكد."}</p>
@@ -555,7 +555,7 @@ function pageForm(pid, cid){
   if(!p) return pagePoints();
   if(AUTH_ON && !authReady) return authWait();
   if(AUTH_ON && !authUser){ location.hash = cid ? `#/login/${pid}/${cid}` : `#/login/${pid}`; return; }
-  if(AUTH_ON && authUser && !profileReady && !isAdminUser()) return authWait();
+  if(AUTH_ON && authUser && !profileReady) return authWait();
   const me = store.user;
   if(!me){ location.hash = cid ? `#/register/${pid}/${cid}` : `#/register/${pid}`; return; }
   const c = cid ? store.cars.find(x=>x.id===cid) : pickCar(pid);
@@ -1133,7 +1133,7 @@ function pageAdmin(){
       ${q && !found.length ? `<p class="sub" style="margin-top:10px">مفيش حد مسجل بالاسم ده.</p>` : ''}
       <div>${found.map(u=>{
         const isD = drivers.some(d=>d.phone===u.phone);
-        return `<div class="kv" style="align-items:center;position:relative"><span class="k" style="color:var(--ink)">${avatar(u.phone,u.name,26)}${esc(u.name)}${isD?vbadge():''}${u.role?` <small style="background:var(--bg2,#eef1f6);border-radius:8px;padding:1px 7px">${esc(u.role)}</small>`:''} <small style="direction:ltr;display:inline-block;color:var(--muted)">${esc(u.phone)}</small></span>
+        return `<div class="kv" style="align-items:center;position:relative"><span class="k" style="color:var(--ink)">${avatar(u.phone,u.name,26)}${esc(u.name)}${isD?vbadge(store.drivers.find(x=>x.phone===u.phone)):''}${u.role?` <small style="background:var(--bg2,#eef1f6);border-radius:8px;padding:1px 7px">${esc(u.role)}</small>`:''} <small style="direction:ltr;display:inline-block;color:var(--muted)">${esc(u.phone)}</small></span>
           <button class="dots" data-dots="${esc(u.phone)}" aria-label="خيارات">${I.dots}</button>
           <div class="pmenu" id="pm-${esc(u.phone)}" hidden>${isD ? `<button data-unmk="${esc(u.phone)}">إلغاء السواق</button>` : `<button data-mk="${esc(u.phone)}">تعيينه سواق</button>`}<button data-role="${esc(u.phone)}">${u.role?'تغيير الدور':'تعيينه في دور تاني'}</button>${u.role?`<button data-unrole="${esc(u.phone)}">إلغاء الدور</button>`:''}<button data-deluser="${esc(u.phone)}">امسح المستخدم</button></div></div>`;
       }).join('')}</div>
@@ -1145,11 +1145,12 @@ function pageAdmin(){
       const mine = cars.filter(c=>c.driverId===d.id);
       return `<div class="card booking-card">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
-          <h4>${avatar(d.phone,d.name,30)}${esc(d.name)}${vbadge()}</h4>
+          <h4>${avatar(d.phone,d.name,30)}${esc(d.name)}${vbadge(d)}</h4>
           <span class="bm" style="margin:0;direction:ltr">${esc(d.phone)}</span>
         </div>
         ${mine.map(c=>{const p=findPoint(c.pointId);return `<div class="kv"><span class="k">${I.car} ${esc(c.desc)}</span><span class="v">${p?p.name:''} — ${c.seats} كراسي — ${esc(c.confirmBy)}</span></div><div class="actions" style="margin:0 0 8px"><button class="btn ghost" data-copylink="${c.id}">${I.copy} انسخ لينك العربية</button><button class="btn" onclick="location.hash='#/acar/${c.id}'">${I.user} الركاب (${carStats(c).booked})</button></div>`}).join('')}
         <div class="actions">
+          <button class="btn ghost" data-ver="${d.id}">${d.verified===false?'توثيق السواق':'إلغاء التوثيق'}</button>
           <button class="btn ghost" onclick="location.hash='#/driver/${d.id}'">صفحة السواق</button>
           <button class="linkbtn" data-del-driver="${d.id}">امسح</button>
         </div>
@@ -1199,7 +1200,8 @@ function pageAdmin(){
     adminQ = ''; pageAdmin(); toast('اتمسح المستخدم');
   });
   app.querySelectorAll('[data-del-driver]').forEach(b=>b.onclick=()=>{
-    const id=b.dataset.delDriver; store.drivers = store.drivers.filter(d=>d.id!==id); store.cars = store.cars.filter(c=>c.driverId!==id); pageAdmin();
+    const id=b.dataset.delDriver; store.drivers = store.drivers.filter(d=>d.id!==id); store.cars = store.cars.filter(c=>c.driverId!==id); pageAdmin(); });
+  app.querySelectorAll('[data-ver]').forEach(b=>b.onclick=()=>{ const vid=b.dataset.ver; store.drivers = store.drivers.map(x=>x.id===vid?{...x, verified:(x.verified===false)}:x); pageAdmin();
   });
 }
 
@@ -1273,7 +1275,7 @@ function pageAdminCar(cid){
       <label for="aeDate">التاريخ</label><input id="aeDate" type="date" value="${esc(c.dateISO||'')}" oninput="var d=document.getElementById('aeDateTxt'); if(d) d.textContent=this.value?fmtDate(this.value):''">
       <div class="sub" id="aeDateTxt" style="margin:2px 0 0">${carDate(c)}</div>
       <label for="aeDriver">السواق</label>
-      <select id="aeDriver"><option value="">بدون سواق دلوقتي</option>${store.drivers.map(d=>`<option value="${esc(d.id)}" ${d.id===c.driverId?'selected':''}>${esc(d.name)} — ${esc(d.phone)}</option>`).join('')}</select>
+      <select id="aeDriver"><option value="">بدون سواق دلوقتي</option>${store.drivers.map(d=>`<option value="${esc(d.id)}" ${d.id===c.driverId?'selected':''}>${esc(d.name)} — ${esc(d.phone)}${d.verified===false?'':' · موثّق'}</option>`).join('')}</select>
       <div class="two-col"><div><label for="aeSeats">عدد الكراسي</label><input id="aeSeats" type="tel" inputmode="numeric" value="${c.seats||''}"></div>
       <div ${tripsOf(c).includes('go')?'':'style="display:none"'}><label for="aeGo">سعر الذهاب</label><input id="aeGo" type="tel" inputmode="numeric" value="${(c.prices&&c.prices.go)||''}"></div></div>
       <div class="two-col"><div ${tripsOf(c).includes('back')?'':'style="display:none"'}><label for="aeBack">سعر العودة</label><input id="aeBack" type="tel" inputmode="numeric" value="${(c.prices&&c.prices.back)||''}"></div>
@@ -1465,6 +1467,7 @@ function pageDriver(id){
   app.innerHTML = `
     ${isAdm ? `<button class="back" onclick="location.hash='#/admin'">${I.chev} الإدارة</button>` : ''}
     <h2 class="title">عربيتي</h2>
+    <div class="sub" style="display:flex;align-items:center;gap:6px;margin:-2px 0 10px">${avatar(d.phone,d.name,22)}${esc(d.name)}${vbadge(d)}</div>
     <div class="drv-rate">${driverRating(d.id) ? ratingText(driverRating(d.id)) + ' <span>تقييمك</span>' : '<span>لسه مفيش تقييمات</span>'}</div>
     ${mine.length===0 ? `<div class="empty">${I.car}<br>لسه مفيش عربية متضافة ليك.</div>` : ''}
     ${mine.map(c=>{
@@ -1602,7 +1605,7 @@ function pageNewCar(){
         <button class="chip" data-trip="round">ذهاب وعودة</button>
       </div>
       <label for="ncDriver">السواق</label>
-      <select id="ncDriver">${drivers.length ? drivers.map(d=>`<option value="${esc(d.id)}">${esc(d.name)} — ${esc(d.phone)}</option>`).join('') : '<option value="">مفيش سواق دلوقتي — تعيّنه بعدين</option>'}</select>
+      <select id="ncDriver">${drivers.length ? drivers.map(d=>`<option value="${esc(d.id)}">${esc(d.name)} — ${esc(d.phone)}${d.verified===false?'':' · موثّق'}</option>`).join('') : '<option value="">مفيش سواق دلوقتي — تعيّنه بعدين</option>'}</select>
       <div class="two-col">
         <div><label for="ncSeats">عدد الكراسي</label><input id="ncSeats" type="tel" inputmode="numeric" placeholder="15"></div>
         <div><label for="ncGo">سعر الذهاب</label><input id="ncGo" type="tel" inputmode="numeric" placeholder="جنيه"></div>

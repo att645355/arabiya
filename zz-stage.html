@@ -355,12 +355,13 @@ nav a{position:relative}
 .dv-share.on{background:rgba(255,255,255,.14);color:#fff;box-shadow:none}
 .dv-note{font-size:11.5px;font-weight:700;color:#b9c6e4;margin-top:10px;text-align:center;position:relative}
 .dv-sec{margin-top:22px}
-.dv-shead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 2px 10px}
+.dv-shead{display:flex;align-items:center;gap:8px;margin:0 2px 10px}
 .dv-shead h3{font-size:16px;font-weight:800;color:var(--ink);margin:0}
 .dv-sbtn{border:0;background:transparent;padding:6px;color:var(--brand);cursor:pointer;display:grid;place-items:center}
 .dv-sbtn svg{width:20px;height:20px}
-.dv-q{width:100%;border:0;background:#eef1f7;border-radius:12px;padding:11px 13px;font:inherit;font-size:13.5px;margin-bottom:10px;color:var(--ink)}
-.dv-q:focus{outline:2px solid rgba(29,78,216,.25)}
+.dv-shead h3{flex:1}
+.dv-q{flex:0 1 132px;width:132px;border:0;background:#eef1f7;border-radius:99px;padding:6px 11px;font:inherit;font-size:11.5px;margin:0;color:var(--ink);height:30px}
+.dv-q:focus{outline:2px solid rgba(29,78,216,.22)}
 .dv-list{max-height:48vh;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding-bottom:4px}
 .dv-row{display:flex;align-items:center;gap:10px;padding:11px 2px;border:0}
 .dv-row+.dv-row{margin-top:2px}
@@ -1650,8 +1651,7 @@ function pageDriver(id){
       <div class="dv-note">${on?'الركاب المحجوزين شايفين مكانك دلوقتي — سيب الصفحة مفتوحة.':'الركاب المحجوزين بس هما اللي هيشوفوا مكانك.'}</div>`:`<div class="dv-note">اتواصل مع الإدارة عشان تضيف عربية.</div>`}
     </div>
     <div class="dv-sec">
-      <div class="dv-shead"><h3>الركاب (${riders.length})</h3><button class="dv-sbtn" id="dvSearchBtn" aria-label="بحث"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button></div>
-      <input id="dvQ" class="dv-q" placeholder="ابحث بالاسم أو الرقم" hidden>
+      <div class="dv-shead"><h3>الركاب (${riders.length})</h3><input id="dvQ" class="dv-q" placeholder="ابحث بالاسم أو الرقم" hidden><button class="dv-sbtn" id="dvSearchBtn" aria-label="بحث"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button></div>
       <div class="dv-list" id="dvList"></div>
     </div>
     <div class="dv-rate">${rt?`${ratingText(rt)} <b>تقييمك من الركاب</b>`:'<span>لسه مفيش تقييمات</span>'}</div>

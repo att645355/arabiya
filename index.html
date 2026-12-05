@@ -55,7 +55,7 @@ main{flex:1;padding:16px 16px 96px}
   font:inherit;font-size:14px;font-weight:700;cursor:pointer;
   padding:4px 0 12px;
 }
-.back svg{width:18px;height:18px}
+.back svg{width:18px;height:18px;transform:scaleX(-1)}
 h2.title{font-size:20px;font-weight:800;margin-bottom:4px}
 p.sub{color:var(--muted);font-size:13px;margin-bottom:14px}
 .card{
@@ -179,7 +179,7 @@ input[type=tel]{direction:ltr;text-align:right}
 .badge svg{width:13px;height:13px}
 .note{font-size:12px;color:var(--muted);background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:12px;line-height:1.7}
 .empty{text-align:center;color:var(--muted);padding:40px 0;font-size:14px}
-.empty svg{width:44px;height:44px;color:#c9cdd6;margin-bottom:8px}
+.empty svg{width:44px;height:44px;color:#9aa3b2;margin-bottom:8px}
 .booking-card h4{font-size:15px;font-weight:800;margin-bottom:4px}
 .booking-card .bm{font-size:12.5px;color:var(--muted);display:flex;gap:12px;flex-wrap:wrap;margin-top:6px}
 .bm svg{width:14px;height:14px;vertical-align:-2px}
@@ -460,7 +460,7 @@ function pagePoints(){
           <h4>${esc(c.desc)}</h4>
           <div class="cc-meta">${I.pin} ${p?esc(p.name):''}${carDate(c)?` · ${carDate(c)}`:''}${c.departAt?` · ${esc(c.departAt)}`:''}</div>
           ${d?`<div class="cc-meta">${avatar(d.phone,d.name,18)}${esc(d.name)}${vbadge()}</div>`:''}
-          <div class="cc-stats"><span>${st.booked}/${c.seats} حاجزين</span><span>${st.paid} دفع متأكد</span></div><div class="cc-stats"><span>${c.payMode==="now"?"ادفع على طول":"احجز وبعدين ادفع"}</span>${c.payMode==="now"?'':`<span>تأكيد قبل ${esc(c.confirmBy)}</span>`}</div>
+          <div class="cc-stats"><span>${st.booked}/${c.seats} حاجزين</span><span>${st.paid} دفعوا</span></div><div class="cc-stats"><span>${c.payMode==="now"?"ادفع على طول":"احجز وبعدين ادفع"}</span>${c.payMode==="now"?'':`<span>تأكيد قبل ${esc(c.confirmBy)}</span>`}</div>
           <div class="cc-foot">${full?`<span class="cc-full">خلصت — كامل العدد</span>`:bookClosed(c)?`<span class="cc-full">الحجز اتقفل</span>`:`<span class="cc-left">${left} كرسي فاضل</span>`}<span class="chev">${I.chev}</span></div>
           ${(full||bookClosed(c))?'':`<button class="btn" style="margin-top:10px" onclick="event.stopPropagation();location.hash='#/form/${c.pointId}/${c.id}'">احجز كرسي</button>`}
         </div>
@@ -531,7 +531,7 @@ function pageRegister(pid, tid){
     <input id="rBranch" class="ai" type="text" placeholder="العنوان أو الفرع (اختياري)">
     <div class="aup">${upSq('rPhoto')}<span>صورتك (اختياري)</span></div>
     <button class="abtn" id="regBtn">سجّل وكمّل الحجز</button></div>
-    <div class="ab3"><a onclick="location.hash='#/'">‹ رجوع للرئيسية</a></div></div>`;
+    <div class="ab3"><a onclick="location.hash='#/'">› رجوع للرئيسية</a></div></div>`;
   document.getElementById('regBtn').onclick = async ()=>{
     const name = document.getElementById('rName').value.trim();
     const phone = document.getElementById('rPhone').value.trim();
@@ -574,13 +574,14 @@ function pageForm(pid, cid){
   const iso = today.getFullYear() + '-' + String(today.getMonth()+1).padStart(2,'0') + '-' + String(today.getDate()).padStart(2,'0');
   const opts = store.cars.filter(x=>x.pointId===pid && (seatsLeft(x)>0 || x.id===c.id)).sort((x,y)=>String(x.dateISO||'9999').localeCompare(String(y.dateISO||'9999')) || (x.createdAt||0)-(y.createdAt||0));
   const routeFor = tid => tid==='go' ? p.name + ' ← شبين الكوم' : tid==='back' ? 'شبين الكوم ← ' + p.name : p.name + ' ⇄ شبين الكوم';
+  window.__fullv = 1;
   app.innerHTML = `
     <button class="back" onclick="location.hash='#/'">${I.chev} كل النقط</button>
     <h2 class="title">احجز كرسي</h2>
     <p class="sub">${esc(c.desc)}${c.payMode==='now'?'':' — تأكيد الحجز قبل '+esc(c.confirmBy)}${c.dateISO?' — '+carDate(c):''}</p>
     ${c.photo?`<img src="${c.photo}" alt="" style="width:100%;max-height:180px;object-fit:cover;border-radius:14px;margin-bottom:12px">`:''}
     <label style="margin-top:0">اختار الميعاد</label>
-    <div class="chip-row" id="carChips" style="flex-wrap:wrap">${opts.map(o=>`<button class="chip ${o.id===c.id?'on':''}" onclick="location.hash='#/form/${pid}/${o.id}'">${esc(carDate(o)||'')}${carDate(o)?' · ':''}${esc(o.confirmBy)}</button>`).join('')}</div>
+    <div class="chip-row" id="carChips" style="flex-wrap:wrap">${opts.map(o=>`<button class="chip ${o.id===c.id?'on':''}" onclick="location.hash='#/form/${pid}/${o.id}'">${esc(carDate(o)||'')}${carDate(o)?' · ':''}${esc(o.departAt||o.confirmBy)}</button>`).join('')}</div>
     <div class="chip-row" id="typeChips">
       ${Object.entries(TYPES).filter(([id])=>tripsOf(c).includes(id)).map(([id,t])=>`<button class="chip ${id===curType?'on':''}" data-type="${id}">${t.name} — ${carPrice(c,id)} ج</button>`).join('')}
     </div>
@@ -688,7 +689,7 @@ function pagePay(id){
       <input id="fRef" type="tel" inputmode="numeric" placeholder="مثال: 241204XXXX">
     </div>
     ${b.status==='rejected' ? '<div class="note" style="border-color:#e0a0a0">الإدارة رفضت التحويل السابق. ارفع سكرين شوت واضح للتحويل.</div>' : ''}
-    <div class="note">لو التحويل متعملش خلال ساعة من الحجز، الحجز بيتلغي لوحده.</div>
+    <div class="note">الحجز مش بيتأكد لوحده — الإدارة بتراجع التحويل وتأكده${b.confirmBy?`، وآخر معاد للتأكيد ${esc(b.confirmBy)}`:''}.</div>
     <div class="cta-bar"><div class="cta-inner">
       <button class="btn" id="confirmBtn">${I.check} أكّد الحجز</button>
     </div></div>
@@ -761,7 +762,7 @@ function pageDone(id){
       <div class="kv"><span class="k">المدفوع</span><span class="v">${b.price} جنيه — فودافون كاش</span></div>
       <div class="kv"><span class="k">رقم العملية</span><span class="v" style="direction:ltr">${esc(b.ref)}</span></div>
     </div>
-    <div class="note">انصحك تكون في الموقق قبل الميعاد بـ ١٠ دقايق.</div>
+    <div class="note">خليك في الموقف قبل الميعاد بـ 10 دقايق.</div>
     <div class="cta-bar"><div class="cta-inner">
       <button class="btn ghost" onclick="location.hash='#/'">ارجع للرئيسية</button>
     </div></div>
@@ -855,7 +856,7 @@ function pageLogin(pid, cid, mode){
     ${up?'':`<div class="aor"><i></i><span>أو</span><i></i></div>${GBTN_HTML}`}
   </div>
   <div class="ab2">${up?'عندك حساب؟ <a id="swIn">تسجيل دخول</a>':'معندكش حساب؟ <a id="swUp">إنشاء حساب</a>'}</div>
-  <div class="ab3"><a onclick="location.hash='#/'">‹ رجوع للرئيسية</a></div></div>`;
+  <div class="ab3"><a onclick="location.hash='#/'">› رجوع للرئيسية</a></div></div>`;
   const si = document.getElementById('swIn'), su = document.getElementById('swUp');
   if(si) si.onclick = ()=>pageLogin(pid,cid,'in'); if(su) su.onclick = ()=>pageLogin(pid,cid,'up');
   document.getElementById('gBtn').onclick = googleLogin;
@@ -1133,7 +1134,7 @@ function pageAdmin(){
       </div>
       <input id="aSearch" type="text" ${(q||adminSearchOn)?"":"hidden"} placeholder="ابحث بالاسم أو الرقم أو الإيميل" value="${esc(adminQ)}">
       ${q && !found.length ? `<p class="sub" style="margin-top:10px">مفيش حد مسجل بالاسم ده.</p>` : ''}
-      <div style="max-height:380px;overflow-y:auto;padding-bottom:70px;margin-bottom:-60px">${found.map(u=>{
+      <div>${found.map(u=>{
         const isD = drivers.some(d=>d.phone===u.phone);
         return `<div class="kv" style="align-items:center;position:relative"><span class="k" style="color:var(--ink)">${avatar(u.phone,u.name,26)}${esc(u.name)}${isD?vbadge():''}${u.role?` <small style="background:var(--bg2,#eef1f6);border-radius:8px;padding:1px 7px">${esc(u.role)}</small>`:''} <small style="direction:ltr;display:inline-block;color:var(--muted)">${esc(u.phone)}</small></span>
           <button class="dots" data-dots="${esc(u.phone)}" aria-label="خيارات">${I.dots}</button>
@@ -1272,7 +1273,8 @@ function pageAdminCar(cid){
       <div class="two-col"><div><label for="aeTime">ميعاد العربية</label><input id="aeTime" type="time" value="${to24(c.departAt)}"></div>
       <div ${c.payMode==='now'?'style="display:none"':''}><label for="aeConf">آخر معاد لتأكيد الحجز</label><input id="aeConf" type="time" value="${to24(c.confirmBy)}"></div></div>
       <label for="aeCancel">آخر معاد لإلغاء الحجز (لو فاضي: لحد ميعاد العربية)</label><input id="aeCancel" type="time" value="${to24(c.cancelBy||'')}">
-      <label for="aeDate">التاريخ</label><input id="aeDate" type="date" value="${esc(c.dateISO||'')}">
+      <label for="aeDate">التاريخ</label><input id="aeDate" type="date" value="${esc(c.dateISO||'')}" oninput="var d=document.getElementById('aeDateTxt'); if(d) d.textContent=this.value?fmtDate(this.value):''">
+      <div class="sub" id="aeDateTxt" style="margin:2px 0 0">${carDate(c)}</div>
       <label for="aeDriver">السواق</label>
       <select id="aeDriver"><option value="">بدون سواق دلوقتي</option>${store.drivers.map(d=>`<option value="${esc(d.id)}" ${d.id===c.driverId?'selected':''}>${esc(d.name)} — ${esc(d.phone)}</option>`).join('')}</select>
       <div class="two-col"><div><label for="aeSeats">عدد الكراسي</label><input id="aeSeats" type="tel" inputmode="numeric" value="${c.seats||''}"></div>
@@ -1535,6 +1537,7 @@ function updateNav(){
 function route(){
   const h = location.hash.replace(/^#\/?/,'');
   const seg = h.split('/').filter(Boolean);
+  window.__fullv = 0;
   document.querySelectorAll('.cta-bar').forEach(e=>e.remove());
   if(AUTH_ON){
     if(!authReady){ const nv=document.getElementById('nav'); if(nv) nv.innerHTML=''; const ab0=document.getElementById('adminBtn'); if(ab0) ab0.hidden=true; return authWait(); }
@@ -1556,7 +1559,7 @@ function route(){
   else if(seg[0]==='driver' && seg[1]) pageDriver(seg[1]);
   else if(seg[0]==='bookings') pageBookings();
   else pagePoints();
-  document.body.classList.toggle('fullv', seg[0]==='form');
+  document.body.classList.toggle('fullv', !!window.__fullv);
   document.body.classList.toggle('authv', seg[0]==='login' || seg[0]==='register' || needsProfile());
   addReminder();
   updateNav();
@@ -1588,7 +1591,8 @@ function pageNewCar(){
         <div id="ncConfW"><label for="ncConf">آخر معاد لتأكيد الحجز</label><input id="ncConf" type="time"></div>
       </div>
       <label for="ncCancel">آخر معاد لإلغاء الحجز (لو فاضي: لحد ميعاد العربية)</label><input id="ncCancel" type="time">
-      <label for="ncDate">التاريخ</label><input id="ncDate" type="date" value="${tomorrowISO()}">
+      <label for="ncDate">التاريخ</label><input id="ncDate" type="date" value="${tomorrowISO()}" oninput="var d=document.getElementById('ncDateTxt'); if(d) d.textContent=this.value?fmtDate(this.value):''">
+      <div class="sub" id="ncDateTxt" style="margin:2px 0 0">${fmtDate(tomorrowISO())}</div>
       <label>الدفع</label>
       <div class="chip-row" id="ncPay">
         <button class="chip on" data-pay="later">احجز وبعدين ادفع</button>

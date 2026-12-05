@@ -553,10 +553,10 @@ function pageRegister(pid, tid){
 function pageForm(pid, cid){
   const p = findPoint(pid);
   if(!p) return pagePoints();
-  if(AUTH_ON && authUser && (!authReady || !profileReady)){ setTimeout(()=>{ if(String(location.hash).indexOf('#/form')===0) route(); }, 600); }
+  if(AUTH_ON && authUser && (!authReady || (!profileReady && !store.user))){ setTimeout(()=>{ if(String(location.hash).indexOf('#/form')===0) route(); }, 600); }
   if(AUTH_ON && !authReady) return authWait();
   if(AUTH_ON && !authUser){ location.hash = cid ? `#/login/${pid}/${cid}` : `#/login/${pid}`; return; }
-  if(AUTH_ON && authUser && !profileReady) return authWait();
+  if(AUTH_ON && authUser && !profileReady && !store.user) return authWait();
   const me = store.user;
   if(!me){ location.hash = cid ? `#/register/${pid}/${cid}` : `#/register/${pid}`; return; }
   const c = cid ? store.cars.find(x=>x.id===cid) : pickCar(pid);

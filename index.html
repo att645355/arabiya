@@ -1696,6 +1696,11 @@ function pageAcct(ph){
 function wireAdmin(){
   if(!window.__admDoc){ window.__admDoc = 1; document.addEventListener('click', ()=>{ app.querySelectorAll('.pmenu').forEach(x=>x.hidden=true); }); }
   app.querySelectorAll('[data-dots]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); const m=document.getElementById('pm-'+b.dataset.dots); if(!m) return; const open=m.hidden; app.querySelectorAll('.pmenu').forEach(x=>x.hidden=true); m.hidden=!open; });
+  app.querySelectorAll('.ad-head').forEach(h=>{
+    const btn = h.querySelector('.dots'), menu = h.querySelector('.pmenu');
+    if(!btn || !menu) return;
+    btn.onclick = e=>{ e.stopPropagation(); const open = menu.hidden; app.querySelectorAll('.pmenu').forEach(x=>x.hidden=true); menu.hidden = !open; };
+  });
   app.querySelectorAll('[data-go]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); location.hash=b.dataset.go; });
   app.querySelectorAll('[data-acct]').forEach(r=>r.onclick=()=>{ location.hash='#/acct/'+r.dataset.acct; });
   app.querySelectorAll('[data-drv]').forEach(r=>r.onclick=()=>{ location.hash='#/driver/'+r.dataset.drv; });
@@ -1883,6 +1888,7 @@ function pageSettings(){
     </div>
     ${AUTH_ON?'':'<div class="note">تغيير الإيميل والباسورد بيشتغل أول ما الحساب يتربط بالسيرفر.</div>'}
     <a class="lo" id="sOut" ${AUTH_ON?'':'hidden'}>تسجيل خروج</a>
+    <div style="text-align:center;font-size:10.5px;font-weight:700;color:#c8cfdd;margin-top:18px">الإصدار ${(window.__BUILD||'')}</div>
   `;
   (()=>{ const mb=document.getElementById('profMenuBtn'), ml=document.getElementById('profMenuList');
     if(!mb||!ml) return;
@@ -2236,7 +2242,8 @@ route();
 </script>
 <script>
 (function(){
-  var B='4a13e2ee';
+  var B='45a149c0';
+  window.__BUILD = B;
   if(/[?&]b=/.test(location.search)) return;
   try{ if(sessionStorage.getItem('arb_b')===B) return; }catch(e){}
   setTimeout(function(){

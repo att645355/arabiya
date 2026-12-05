@@ -289,6 +289,31 @@ nav a{position:relative}
 .drv-rate{display:flex;gap:6px;align-items:center;margin:-4px 0 12px;font-weight:800;color:#10203f}
 .drv-rate span{font-weight:600;color:#5b6b86;font-size:13px}
 .drv-rate svg{width:16px;height:16px;color:#e0a21b}
+.carcard2{background:#fff;border:1px solid var(--line);border-radius:18px;overflow:hidden;margin-bottom:14px;box-shadow:0 2px 8px rgba(23,35,59,.07);cursor:pointer}
+.cc2-hero{position:relative;height:124px;background:linear-gradient(135deg,#10203f,#1d3a78);display:grid;place-items:center;color:var(--accent)}
+.cc2-hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.cc2-hero svg{width:54px;height:54px}
+.cc2-body{padding:14px 14px 16px}
+.cc2-title{display:flex;align-items:center;gap:8px;font-size:16.5px;font-weight:800;color:var(--ink);line-height:1.3}
+.cc2-drv{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted);font-weight:700;margin-top:7px}
+.cc2-row{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);font-weight:700;margin-top:10px}
+.cc2-row svg{width:15px;height:15px;flex:none;color:var(--brand)}
+.cc2-row b{color:var(--ink);font-weight:800}
+.cc2-row .dot{color:#c9cedb;margin:0 2px}
+.cc2-bar{height:6px;border-radius:99px;background:#eef1f6;margin-top:12px;overflow:hidden}
+.cc2-bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#2563eb,#f59e0b)}
+.cc2-seatrow{display:flex;justify-content:space-between;align-items:baseline;margin-top:7px;font-size:12.5px;font-weight:700;color:var(--muted)}
+.cc2-seatrow b{color:var(--ink)}
+.cc2-left{color:var(--brand);font-weight:800}
+.cc2-left.warn{color:#b45309}
+.cc2-prices{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+.cc2-prices span{background:#f4f6fb;border:1px solid #e8ecf5;border-radius:10px;padding:6px 10px;font-size:12px;font-weight:700;color:var(--ink)}
+.cc2-prices b{color:var(--brand);font-weight:800}
+.cc2-confirm{display:flex;align-items:center;gap:6px;margin-top:11px;font-size:12.5px;font-weight:700;color:var(--muted)}
+.cc2-confirm svg{width:15px;height:15px;flex:none;color:#d68a00}
+.cc2-actions{display:flex;gap:8px;margin-top:14px}
+.cc2-actions .btn{flex:1;margin:0;padding:12px 8px;font-size:13.5px}
+.cc2-fullmsg{margin-top:12px;background:#fff4dc;border:1px solid #f2c566;color:#5b3b00;border-radius:12px;padding:10px;text-align:center;font-size:13px;font-weight:800}
 .hero-card{display:flex;align-items:center;justify-content:space-between;gap:12px;background:linear-gradient(135deg,#10203f,#1d3a78);color:#fff;border-radius:0 0 22px 22px;padding:52px 18px 22px;margin:-14px -14px 16px;border-bottom:4px solid #f59e0b;box-shadow:0 6px 18px rgba(23,35,59,.16)}
 .hero-card .hc-ico svg{width:74px;height:74px}
 .hero-card h2{font-size:23px}
@@ -474,17 +499,24 @@ function pagePoints(){
     <div class="cars-row">${cars.map(c=>{
       const p = findPoint(c.pointId), st = carStats(c), left = seatsLeft(c), full = left<=0;
       const d = store.drivers.find(x=>x.id===c.driverId) || (c.driverName ? {id:c.driverId, name:c.driverName, phone:''} : null);
-      return `<div class="carcard ${full?'car-full':''}" onclick="location.hash='#/car/${c.id}'">
-        ${c.photo?`<img src="${c.photo}" alt="">`:`<div class="cc-noph">${I.car}</div>`}
-        <div class="cc-body">
-          <h4>${esc(c.desc)}</h4>
-          <div class="cc-meta">${I.pin} ${p?esc(p.name):''}${carDate(c)?` · ${carDate(c)}`:''}${c.departAt?` · ${esc(c.departAt)}`:''}</div>
-          ${d?`<div class="cc-meta">${avatar(d.phone,d.name,18)}${esc(d.name)}${vbadge(d)}</div>`:''}
-          <div class="cc-stats"><span>${st.booked}/${c.seats} حاجزين</span><span>${st.paid} دفعوا</span></div><div class="cc-stats"><span>${c.payMode==="now"?"ادفع على طول":"احجز وبعدين ادفع"}</span>${c.payMode==="now"?'':`<span>تأكيد قبل ${esc(c.confirmBy)}</span>`}</div>
-          <div class="cc-foot">${full?`<span class="cc-full">خلصت — كامل العدد</span>`:bookClosed(c)?`<span class="cc-full">الحجز اتقفل</span>`:`<span class="cc-left">${left} كرسي فاضل</span>`}<span class="chev">${I.chev}</span></div>
-          ${(full||bookClosed(c))?'':(c.payMode==='now'
-            ? `<button class="btn" style="margin-top:10px" onclick="event.stopPropagation();location.hash='#/form/${c.pointId}/${c.id}'">اشتري كرسي — ادفع دلوقتي</button>`
-            : `<div style="display:flex;gap:8px;margin-top:10px"><button class="btn ghost" style="flex:1" onclick="event.stopPropagation();location.hash='#/form/${c.pointId}/${c.id}'">احجز كرسي</button><button class="btn" style="flex:1" onclick="event.stopPropagation();location.hash='#/form/${c.pointId}/${c.id}/now'">اشتري كرسي</button></div>`)}
+      const pct = Math.min(100, Math.round((st.booked/Math.max(1,c.seats))*100));
+      const trips = tripsOf(c);
+      const closed = full || bookClosed(c);
+      return `<div class="carcard2" onclick="location.hash='#/car/${c.id}'">
+        <div class="cc2-hero">${c.photo?`<img src="${c.photo}" alt="">`:I.car}</div>
+        <div class="cc2-body">
+          <div class="cc2-title">${esc(c.desc)}</div>
+          ${d?`<div class="cc2-drv">${avatar(d.phone,d.name,18)}${esc(d.name)}${vbadge(d)}</div>`:''}
+          <div class="cc2-row">${I.clock}<b>${esc(c.departAt||c.confirmBy||'')}</b>${carDate(c)?`<span class="dot">·</span><span>${esc(carDate(c))}</span>`:''}</div>
+          ${p?`<div class="cc2-row">${I.pin}<span>${esc(p.name)}</span></div>`:''}
+          <div class="cc2-bar"><i style="width:${pct}%"></i></div>
+          <div class="cc2-seatrow"><span><b>${st.booked}</b> من ${c.seats} محجوز · ${st.paid} دفعوا</span>${closed?'':`<span class="cc2-left ${left<=3?'warn':''}">${left} فاضل</span>`}</div>
+          ${trips.length?`<div class="cc2-prices">${trips.map(t=>`<span>${esc(TYPES[t].name)} <b>${carPrice(c,t)}</b> ج</span>`).join('')}</div>`:''}
+          ${c.payMode==='now'?'':`<div class="cc2-confirm">${I.clock} تأكيد الحجز قبل ${esc(c.confirmBy||'')}</div>`}
+          ${closed?`<div class="cc2-fullmsg">${full?'العربية كاملة':'الحجز اتقفل'}</div>`
+            : (c.payMode==='now'
+              ? `<div class="cc2-actions"><button class="btn" onclick="event.stopPropagation();location.hash='#/form/${c.pointId}/${c.id}'">اشتري كرسي — ادفع دلوقتي</button></div>`
+              : `<div class="cc2-actions"><button class="btn ghost" onclick="event.stopPropagation();location.hash='#/form/${c.pointId}/${c.id}'">احجز كرسي</button><button class="btn" onclick="event.stopPropagation();location.hash='#/form/${c.pointId}/${c.id}/now'">اشتري كرسي</button></div>`)}
         </div>
       </div>`;
     }).join('')}</div>`}

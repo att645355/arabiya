@@ -553,6 +553,7 @@ function pageRegister(pid, tid){
 function pageForm(pid, cid){
   const p = findPoint(pid);
   if(!p) return pagePoints();
+  if(AUTH_ON && authUser && (!authReady || !profileReady)){ setTimeout(()=>{ if(String(location.hash).indexOf('#/form')===0) route(); }, 600); }
   if(AUTH_ON && !authReady) return authWait();
   if(AUTH_ON && !authUser){ location.hash = cid ? `#/login/${pid}/${cid}` : `#/login/${pid}`; return; }
   if(AUTH_ON && authUser && !profileReady) return authWait();

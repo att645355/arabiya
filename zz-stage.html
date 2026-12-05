@@ -499,7 +499,7 @@ function pagePoints(){
   const pts = allPoints();
   const cars = [...store.cars].filter(c=>!homePt || c.pointId===homePt).sort((a,b)=>String(a.dateISO||'9999').localeCompare(String(b.dateISO||'9999')));
   app.innerHTML = `
-    <div class="hero-card"><div class="hc-txt"><small>العربية</small><h2>رايح شبين الكوم؟<br><em>احجز كرسيك من بدري</em></h2><p>اختار عربيتك، وادفع فودافون كاش، والحجز بيتأكد.</p></div><div class="hc-ico">${I.car}</div></div>
+    <div class="hero-card"><div class="hc-txt"><small>العربية</small><h2>رايح شبين الكوم؟<br><em>احجز كرسيك من بدري</em></h2><p>اختار عربيتك واحجز كرسيك.</p></div><div class="hc-ico">${I.car}</div></div>
     ${(()=>{ const used=[...new Set(store.cars.map(c=>c.pointId))].map(id=>findPoint(id)).filter(Boolean); return used.length>1 ? `<div class="chips"><button class="chip ${homePt?'':'on'}" data-pt="">الكل</button>${used.map(p=>`<button class="chip ${homePt===p.id?'on':''}" data-pt="${p.id}">${esc(p.name)}</button>`).join('')}</div>` : ''; })()}
     <h3 class="sec-h">العربيات المتاحة</h3>
     ${cars.length===0?`<div class="empty">${I.car}<br>لسه مفيش عربيات متاحة دلوقتي.<br>الإدارة بتضيف عربيات جديدة على مدار الأسبوع.</div>`:`
@@ -534,7 +534,6 @@ function pagePoints(){
         </div>
       </div>`;
     }).join('')}</div>`}
-    <div class="note">الدفع فودافون كاش، والحجز بيتأكد بعد ما تحوّل وتكتب رقم العملية.</div>
   `;
   app.querySelectorAll('[data-pt]').forEach(b=>b.onclick=()=>{ homePt=b.dataset.pt; pagePoints(); });
 }
@@ -784,13 +783,13 @@ function pagePay(id){
       <ol class="steps">
         <li><span class="n">1</span> افتح فودافون كاش من تليفونك أو اطلب *9#</li>
         <li><span class="n">2</span> حوّل ${b.price} جنيه على الرقم اللي فوق</li>
-        <li><span class="n">3</span> صوّر شاشة التحويل وارفعها هنا، والإدارة تراجعها وتأكد حجزك</li>
+        <li><span class="n">3</span> اكتب رقم عملية التحويل وارفع صورة التحويل، والإدارة تراجعها وتأكد حجزك</li>
       </ol>
       <label>سكرين شوت التحويل</label>
       ${upSq('fShot','',true)}
       <label for="fSender">رقم فودافون كاش اللي حولت منه</label>
       <input id="fSender" type="tel" inputmode="numeric" placeholder="01XXXXXXXXX" maxlength="11">
-      <label for="fRef">رقم عملية التحويل (اختياري)</label>
+      <label for="fRef">رقم عملية التحويل (مطلوب)</label>
       <input id="fRef" type="tel" inputmode="numeric" placeholder="مثال: 241204XXXX">
     </div>
     ${b.status==='rejected' ? '<div class="note" style="border-color:#e0a0a0">الإدارة رفضت التحويل السابق. ارفع سكرين شوت واضح للتحويل.</div>' : ''}
@@ -823,11 +822,13 @@ function pagePay(id){
     if(!shotData){ const f=document.getElementById('fShot'); f.closest('.upsq').classList.add('err'); toast('ارفع سكرين شوت التحويل الأول'); return; }
     const snd = document.getElementById('fSender').value.replace(/\D/g,'');
     if(!/^01\d{9}$/.test(snd)){ const f=document.getElementById('fSender'); f.classList.add('err'); f.focus(); toast('اكتب رقم فودافون كاش اللي حولت منه (١١ رقم)'); return; }
+    const refv = document.getElementById('fRef').value.replace(/\D/g,'');
+    if(refv.length<6){ const f=document.getElementById('fRef'); f.classList.add('err'); f.focus(); toast('اكتب رقم عملية التحويل'); return; }
     const all = store.bookings;
     const i = all.findIndex(x=>x.id===id);
     all[i].senderPhone = snd;
     { const cc = store.cars.find(x=>x.id===all[i].carId); if(cc && cc.payMode==='now' && all[i].status==='draft' && seatsLeft(cc)<=0){ toast('العربية اتملت، مفيش كراسي فاضلة'); return; } }
-    all[i].status = 'review'; all[i].ref = document.getElementById('fRef').value.trim(); all[i].shot = shotData; all[i].updatedAt = Date.now();
+    all[i].status = 'review'; all[i].ref = refv; all[i].shot = shotData; all[i].updatedAt = Date.now();
     try{ store.bookings = all; }catch(e){ toast('الصورة كبيرة، جرّب صورة تانية'); return; }
     location.hash = '#/done/' + id;
   };

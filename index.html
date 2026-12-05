@@ -497,10 +497,9 @@ function toast(msg){
 let homePt = '';
 function pagePoints(){
   const pts = allPoints();
-  const cars = [...store.cars].filter(c=>!homePt || c.pointId===homePt).sort((a,b)=>String(a.dateISO||'9999').localeCompare(String(b.dateISO||'9999')));
+  const cars = [...store.cars].sort((a,b)=>String(a.dateISO||'9999').localeCompare(String(b.dateISO||'9999')));
   app.innerHTML = `
     <div class="hero-card"><div class="hc-txt"><small>العربية</small><h2>رايح شبين الكوم؟<br><em>احجز كرسيك من بدري</em></h2><p>اختار عربيتك واحجز كرسيك.</p></div><div class="hc-ico">${I.car}</div></div>
-    ${(()=>{ const used=[...new Set(store.cars.map(c=>c.pointId))].map(id=>findPoint(id)).filter(Boolean); return used.length>1 ? `<div class="chips"><button class="chip ${homePt?'':'on'}" data-pt="">الكل</button>${used.map(p=>`<button class="chip ${homePt===p.id?'on':''}" data-pt="${p.id}">${esc(p.name)}</button>`).join('')}</div>` : ''; })()}
     <h3 class="sec-h">العربيات المتاحة</h3>
     ${cars.length===0?`<div class="empty">${I.car}<br>لسه مفيش عربيات متاحة دلوقتي.<br>الإدارة بتضيف عربيات جديدة على مدار الأسبوع.</div>`:`
     <div class="cars-row">${cars.map(c=>{

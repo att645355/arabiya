@@ -441,7 +441,8 @@ const I = {
 };
 
 const VB='M22.25 12c0-1.43-.88-2.67-2.19-3.34.46-1.39.2-2.9-.81-3.91s-2.52-1.27-3.91-.81c-.66-1.31-1.91-2.19-3.34-2.19s-2.67.88-3.33 2.19c-1.4-.46-2.91-.2-3.92.81s-1.26 2.52-.8 3.91c-1.31.67-2.2 1.91-2.2 3.34s.89 2.67 2.2 3.34c-.46 1.39-.21 2.9.8 3.91s2.52 1.26 3.91.81c.67 1.31 1.91 2.19 3.34 2.19s2.68-.88 3.34-2.19c1.39.45 2.9.2 3.91-.81s1.27-2.52.81-3.91c1.31-.67 2.19-1.91 2.19-3.34z',VC='M9.13 17.34l-3.7-3.7 1.4-1.4 2.3 2.3 6.1-6.7 1.5 1.35z';
-const vbadge = (d) => (d && d.verified===false) ? '' : `<svg class="vb" viewBox="0 0 24 24" aria-label="سواق موثّق"><title>سواق موثّق</title><defs><linearGradient id="vbg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9ccc3c"/><stop offset="1" stop-color="#4f8a00"/></linearGradient></defs><path d="${VB}" fill="url(#vbg)"/><path d="${VC}" fill="#fff"/></svg>`;
+const vbadge = (d) => (d && d.verified===true) ?  `<svg class="vb" viewBox="0 0 24 24" aria-label="سواق موثّق"><title>سواق موثّق</title><defs><linearGradient id="vbg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9ccc3c"/><stop offset="1" stop-color="#4f8a00"/></linearGradient></defs><path d="${VB}" fill="url(#vbg)"/><path d="${VC}" fill="#fff"/></svg>` : '';
+const badgeFor = (phone, name) => { const dd = (store.drivers||[]).find(x=>(phone && x.phone===phone) || (name && x.name===name)); return (dd && dd.verified===true) ? vbadge(dd) : ''; };
 /* ---------- البيانات — نقاط الانطلاق قائمة بتكبر ---------- */
 const POINTS = [
   {id:'gamalia',  name:'الجمالية',        note:'الزقازيق — منطقة الجمالية'},
@@ -656,6 +657,13 @@ function pageDrv(id){
   const rt = driverRating(d.id);
   const cars = store.cars.filter(c=>c.driverId===d.id).sort((x,y)=>String(x.dateISO||'').localeCompare(String(y.dateISO||'')));
   app.innerHTML = `
+    <div class="carmenu">
+      <button class="cm-btn" id="profMenuBtn" aria-label="خيارات الملف"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg></button>
+      <div class="cm-list" id="profMenuList" hidden>
+        <button id="pmEdit">تعديل البيانات</button>
+        <button id="pmPass">تغيير كلمة المرور</button>
+      </div>
+    </div>
     <button class="back" onclick="history.length>1?history.back():location.hash='#/'">${I.chev} رجوع</button>
     <div class="card prof">
       <div class="cover"></div>
@@ -1448,11 +1456,11 @@ function pageAdminCar(cid){
       <h3 style="font-size:15px;font-weight:800">ضيف راكب يدوي</h3>
       <input id="acSearch" type="text" placeholder="ابحث بالاسم أو الرقم" value="${esc(acQ)}" style="margin-top:8px">
       ${q && !found.length ? `<p class="sub" style="margin-top:10px">مفيش حد بالاسم ده (أو هو already في العربية).</p>` : ''}
-      ${found.map(u=>`<div class="kv" style="align-items:center"><span class="k" style="color:var(--ink)">${avatar(u.phone,u.name,26)}${esc(u.name)} <small style="direction:ltr;display:inline-block;color:var(--muted)">${esc(u.phone)}</small></span><button class="btn" ${full?'disabled':''} style="width:auto;padding:8px 14px" data-addrider="${esc(u.phone)}">${I.plus} ضيفه</button></div>`).join('')}
+      ${found.map(u=>`<div class="kv" style="align-items:center"><span class="k" style="color:var(--ink)">${avatar(u.phone,u.name,26)}${esc(u.name)}${badgeFor(u.phone,u.name)} <small style="direction:ltr;display:inline-block;color:var(--muted)">${esc(u.phone)}</small></span><button class="btn" ${full?'disabled':''} style="width:auto;padding:8px 14px" data-addrider="${esc(u.phone)}">${I.plus} ضيفه</button></div>`).join('')}
     </div>
     <h3 style="font-size:15px;font-weight:800;margin:6px 0 10px">الركاب (${riders.length})</h3>
     ${riders.length===0?`<div class="empty">${I.user}<br>مفيش حد حاجز لسه.</div>`:''}
-    ${riders.map(b=>`<div class="card booking-card"><h4>${avatar(b.phone,b.name,30)}${esc(b.name)} — <span style="direction:ltr;display:inline-block">${esc(b.phone)}</span></h4>
+    ${riders.map(b=>`<div class="card booking-card"><h4>${avatar(b.phone,b.name,30)}${esc(b.name)}${badgeFor(b.phone,b.name)} — <span style="direction:ltr;display:inline-block">${esc(b.phone)}</span></h4>
       <div class="bm"><span>${esc(stLabel[b.status]||b.status)}${b.manual?' (يدوي)':''}</span><span>${I.wallet} ${b.price||''} جنيه</span>${b.typeName?`<span>${esc(b.typeName)}</span>`:''}${b.branch?`<span>${I.pin} ${esc(b.branch)}</span>`:''}${b.senderPhone?`<span>حوّل من <b dir="ltr" style="display:inline-block">${esc(b.senderPhone)}</b></span>`:''}${b.ref?`<span>رقم العملية ${esc(b.ref)}</span>`:''}${b.code?`<span>${esc(b.code)}</span>`:''}</div>
       ${b.shot?`<img src="${b.shot}" alt="" data-zoom style="width:100%;max-height:300px;object-fit:contain;background:#f1f2f6;border-radius:12px;margin-top:8px">`:''}
       <div class="actions">${b.status==='review'?`<button class="btn" data-acok="${b.id}">${I.check} تأكيد الدفع</button><button class="btn ghost" data-acno="${b.id}">رفض</button>`:''}${b.status==='draft'?`<button class="btn ghost" data-acok="${b.id}">اتدفع (تأكيد يدوي)</button>`:''}<button class="btn ghost" data-acdel="${b.id}">شيل من العربية</button></div></div>`).join('')}
@@ -1523,7 +1531,7 @@ function pageSettings(){
     <div class="card prof">
       <div class="cover"></div>
       <div class="big">${avatar(u.phone,u.name,96)}</div>
-      <div class="nm">${esc(u.name)}</div>
+      <div class="nm">${esc(u.name)}${badgeFor(u.phone,u.name)}</div>
       <div class="un">${esc(u.phone||'')}${isAdminUser()?' · الإدارة':''}</div>
       <div style="margin-top:12px;display:flex;gap:8px"><button class="btn ghost" id="pEditBtn" style="flex:1">تعديل البيانات</button><button class="btn ghost" id="pPassBtn" style="flex:1">تعديل كلمة المرور</button></div>
       ${(()=>{ const mine = store.bookings.filter(b=>b.phone===u.phone && b.status!=='cancelled'); return `<div class="pstats"><div><b>${mine.length}</b><span>حجوزات</span></div><div><b>${mine.filter(b=>b.status==='confirmed').length}</b><span>مؤكدة</span></div></div>`; })()}
@@ -1550,6 +1558,13 @@ function pageSettings(){
   `;
   document.getElementById('pEditBtn').onclick = ()=>{ const f=document.getElementById('pForm'); f.style.display=''; try{ f.scrollIntoView({block:'start'}); }catch(e){} };
   document.getElementById('pPassBtn').onclick = ()=>{ const pc=document.getElementById('sCurP'); if(pc){ try{ pc.closest('.card').scrollIntoView({block:'center'}); }catch(e){} } };
+  (()=>{ const mb=document.getElementById('profMenuBtn'), ml=document.getElementById('profMenuList');
+    if(!mb||!ml) return;
+    mb.onclick = e=>{ e.stopPropagation(); ml.hidden = !ml.hidden; };
+    document.addEventListener('click', ()=>{ if(!ml.hidden) ml.hidden = true; });
+    document.getElementById('pmEdit').onclick = ()=>{ ml.hidden=true; document.getElementById('pEditBtn').click(); };
+    document.getElementById('pmPass').onclick = ()=>{ ml.hidden=true; document.getElementById('pPassBtn').click(); };
+  })();
   const _sub = String(location.hash).split('/')[2] || '';
   if(_sub==='edit'){ const f=document.getElementById('pForm'); f.style.display=''; setTimeout(()=>{ try{ f.scrollIntoView({block:'start'}); }catch(e){} }, 60); }
   if(_sub==='pass'){ const pc=document.getElementById('sCurP'); if(pc){ try{ pc.closest('.card').scrollIntoView({block:'center'}); }catch(e){} } }
@@ -1670,7 +1685,7 @@ function pageDriver(id){
     const list = riders.filter(b=>!qq || [b.name,b.phone,b.branch].some(v=>String(v||'').toLowerCase().includes(qq)));
     box.innerHTML = list.length ? list.map(b=>`<div class="dv-row">
         ${avatar(b.phone,b.name,38)}
-        <div class="tx"><b>${esc(b.name)}</b><span dir="ltr">${esc(b.phone)}</span></div>
+        <div class="tx"><b>${esc(b.name)}${badgeFor(b.phone,b.name)}</b><span dir="ltr">${esc(b.phone)}</span></div>
         <span class="st ${b.status==='confirmed'?'ok':'wait'}">${b.status==='confirmed'?'دفع':'مستني الدفع'}</span>
         <a class="dv-call" href="tel:${esc(b.phone)}" aria-label="اتصل">${I.phoneCall}</a>
       </div>`).join('') : `<div class="dv-empty">${riders.length?'مفيش حد بالاسم ده':'مفيش حد حاجز على العربية دي لسه'}</div>`;

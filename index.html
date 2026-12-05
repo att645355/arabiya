@@ -488,7 +488,7 @@ const I = {
 
 const VB='M22.25 12c0-1.43-.88-2.67-2.19-3.34.46-1.39.2-2.9-.81-3.91s-2.52-1.27-3.91-.81c-.66-1.31-1.91-2.19-3.34-2.19s-2.67.88-3.33 2.19c-1.4-.46-2.91-.2-3.92.81s-1.26 2.52-.8 3.91c-1.31.67-2.2 1.91-2.2 3.34s.89 2.67 2.2 3.34c-.46 1.39-.21 2.9.8 3.91s2.52 1.26 3.91.81c.67 1.31 1.91 2.19 3.34 2.19s2.68-.88 3.34-2.19c1.39.45 2.9.2 3.91-.81s1.27-2.52.81-3.91c1.31-.67 2.19-1.91 2.19-3.34z',VC='M9.13 17.34l-3.7-3.7 1.4-1.4 2.3 2.3 6.1-6.7 1.5 1.35z';
 const vbadge = (d) => (d && d.verified===true) ?  `<svg class="vb" viewBox="0 0 24 24" aria-label="سواق موثّق"><title>سواق موثّق</title><defs><linearGradient id="vbg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9ccc3c"/><stop offset="1" stop-color="#4f8a00"/></linearGradient></defs><path d="${VB}" fill="url(#vbg)"/><path d="${VC}" fill="#fff"/></svg>` : '';
-const badgeFor = (phone, name) => { const dd = (store.drivers||[]).find(x=>(phone && x.phone===phone) || (name && x.name===name)); return (dd && dd.verified===true) ? vbadge(dd) : ''; };
+const badgeFor = (phone, name) => { const uu = (store.users||[]).find(x=>(phone && x.phone===phone) || (name && x.name===name)); if(uu && uu.verified===true) return vbadge(uu); const dd = (store.drivers||[]).find(x=>(phone && x.phone===phone) || (name && x.name===name)); return (dd && dd.verified===true) ? vbadge(dd) : ''; };
 /* ---------- البيانات — نقاط الانطلاق قائمة بتكبر ---------- */
 const POINTS = [
   {id:'gamalia',  name:'الجمالية',        note:'الزقازيق — منطقة الجمالية'},
@@ -1351,9 +1351,9 @@ function pageAdmin(){
       ${q && !found.length ? `<p class="sub" style="margin-top:10px">مفيش حد مسجل بالاسم ده.</p>` : ''}
       <div>${found.map(u=>{
         const isD = drivers.some(d=>d.phone===u.phone);
-        return `<div class="kv" style="align-items:center;position:relative"><span class="k" style="color:var(--ink)">${avatar(u.phone,u.name,26)}${esc(u.name)}${isD?vbadge(store.drivers.find(x=>x.phone===u.phone)):''}${u.role?` <small style="background:var(--bg2,#eef1f6);border-radius:8px;padding:1px 7px">${esc(u.role)}</small>`:''} <small style="direction:ltr;display:inline-block;color:var(--muted)">${esc(u.phone)}</small></span>
+        return `<div class="kv" style="align-items:center;position:relative"><span class="k" style="color:var(--ink)">${avatar(u.phone,u.name,26)}${esc(u.name)}${(u.verified===true)?vbadge(u):(isD?vbadge(store.drivers.find(x=>x.phone===u.phone)):'')}${u.role?` <small style="background:var(--bg2,#eef1f6);border-radius:8px;padding:1px 7px">${esc(u.role)}</small>`:''} <small style="direction:ltr;display:inline-block;color:var(--muted)">${esc(u.phone)}</small></span>
           <button class="dots" data-dots="${esc(u.phone)}" aria-label="خيارات">${I.dots}</button>
-          <div class="pmenu" id="pm-${esc(u.phone)}" hidden>${isD ? `<button data-unmk="${esc(u.phone)}">إلغاء السواق</button>` : `<button data-mk="${esc(u.phone)}">تعيينه سواق</button>`}<button data-role="${esc(u.phone)}">${u.role?'تغيير الدور':'تعيينه في دور تاني'}</button>${u.role?`<button data-unrole="${esc(u.phone)}">إلغاء الدور</button>`:''}<button data-deluser="${esc(u.phone)}">امسح المستخدم</button></div></div>`;
+          <div class="pmenu" id="pm-${esc(u.phone)}" hidden>${isD ? `<button data-unmk="${esc(u.phone)}">إلغاء السواق</button>` : `<button data-mk="${esc(u.phone)}">تعيينه سواق</button>`}<button data-role="${esc(u.phone)}">${u.role?'تغيير الدور':'تعيينه في دور تاني'}</button>${u.role?`<button data-unrole="${esc(u.phone)}">إلغاء الدور</button>`:''}<button data-ver="${esc(u.phone)}">${u.verified===true?'شيل علامة التوثيق':'علّم عليه موثّق'}</button><button data-deluser="${esc(u.phone)}">امسح المستخدم</button></div></div>`;
       }).join('')}</div>
     </div>
     ${(()=>{const nd=cars.filter(c=>!drivers.some(d=>d.id===c.driverId)); return nd.length?`<h3 style="font-size:15px;font-weight:800;margin:6px 0 10px">عربيات من غير سواق (${nd.length})</h3>`+nd.map(c=>{const p=findPoint(c.pointId);return `<div class="card booking-card"><div class="kv"><span class="k">${I.car} ${esc(c.desc)}</span><span class="v">${p?p.name:''} — ${c.seats} كراسي — ${esc(c.confirmBy)}</span></div><div class="actions" style="margin:0 0 8px"><button class="btn ghost" data-copylink="${c.id}">${I.copy} انسخ لينك العربية</button><button class="btn" onclick="location.hash='#/acar/${c.id}'">${I.user} الركاب (${carStats(c).booked})</button></div></div>`}).join(''):''})()}
@@ -1395,6 +1395,14 @@ function pageAdmin(){
   { const ad=document.getElementById('accDots'), am=document.getElementById('accMenu'); ad.onclick=e=>{ e.stopPropagation(); const o=am.hidden; app.querySelectorAll('.pmenu').forEach(x=>x.hidden=true); am.hidden=!o; };
     document.getElementById('accAdd').onclick=()=>{ adminAdd=!adminAdd; am.hidden=true; document.getElementById('naCard').hidden=!adminAdd; if(adminAdd) document.getElementById('naCard').scrollIntoView({behavior:'smooth',block:'center'}); }; }
   app.querySelectorAll('[data-role]').forEach(b=>b.onclick=()=>{ const u=store.users.find(x=>x.phone===b.dataset.role); if(!u) return; const r=(prompt('اكتب الدور (مثلاً: مشرف، محاسب)', u.role||'')||'').trim(); if(!r) return; store.users=store.users.map(x=>x.phone===u.phone?Object.assign({},x,{role:r}):x); pageAdmin(); toast('اتعيّن الدور'); });
+  app.querySelectorAll('[data-ver]').forEach(b=>b.onclick=()=>{
+    const ph=b.dataset.ver; const u=store.users.find(x=>x.phone===ph); if(!u) return;
+    const nv = !(u.verified===true);
+    store.users = store.users.map(x=>x.phone===ph?Object.assign({},x,{verified:nv}):x);
+    const dv = store.drivers.find(x=>x.phone===ph);
+    if(dv) store.drivers = store.drivers.map(x=>x.id===dv.id?Object.assign({},x,{verified:nv}):x);
+    pageAdmin(); toast(nv?'اتحطت علامة التوثيق':'اتشالت علامة التوثيق');
+  });
   app.querySelectorAll('[data-unrole]').forEach(b=>b.onclick=()=>{ const u=store.users.find(x=>x.phone===b.dataset.unrole); if(!u) return; store.users=store.users.map(x=>x.phone===u.phone?Object.assign({},x,{role:''}):x); pageAdmin(); });
   app.querySelectorAll('[data-dots]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); const m=document.getElementById('pm-'+b.dataset.dots); const open=m.hidden; app.querySelectorAll('.pmenu').forEach(x=>x.hidden=true); m.hidden=!open; });
   app.querySelectorAll('[data-ok],[data-no]').forEach(btn=>btn.onclick=()=>{

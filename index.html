@@ -639,7 +639,7 @@ function pagePoints(){
       return `<div class="carcard2" onclick="location.hash='#/car/${c.id}'">
         <div class="cc2-body">
           <div class="cc2-head">
-            <div class="cc2-ico">${c.photo?`<img src="${c.photo}" alt="">`:I.car}</div>
+            <div class="cc2-ico">${I.car}</div>
             <div class="cc2-hd">
               <div class="cc2-title">${esc(c.desc)}</div>
               ${d?`<div class="cc2-drv">${esc(d.name)}${vbadge(d)}</div>`:''}
@@ -701,7 +701,6 @@ function pageCar(cid){
     </div>
     <button class="back" onclick="location.hash='#/'">${I.chev} \u0627\u0644\u0631\u0626\u064a\u0633\u064a\u0629</button>
     <div class="card ${full?'car-full':''}">
-      ${c.photo?`<img src="${c.photo}" alt="" style="width:100%;max-height:220px;object-fit:cover;border-radius:14px;margin-bottom:12px">`:''}
       <div style="display:flex;align-items:center;gap:12px">
         <div class="point-ic">${I.car}</div>
         <div><h3 style="font-size:17px;font-weight:800">${esc(c.desc)}</h3></div>
@@ -1666,12 +1665,6 @@ function pageAdminCar(cid){
         <button class="chip ${c.payMode==='now'?'on':''}" data-cpm="now">ادفع على طول</button>
       </div>
     </div>
-    <div class="card">
-      <h3 style="font-size:15px;font-weight:800">صورة العربية</h3>
-      ${c.photo?`<img src="${c.photo}" alt="" data-cph style="width:100%;max-height:200px;object-fit:cover;border-radius:12px;margin-top:8px">`:'<p class="sub" style="margin-top:8px">مفيش صورة للعربية دي لسه.</p>'}
-      <div style="margin-top:8px">${upSq('acPhoto')}</div>
-      <div class="actions"><button class="btn" id="acPhotoSave">${I.check} احفظ الصورة</button>${c.photo?'<button class="linkbtn" id="acPhotoDel">امسح الصورة</button>':''}</div>
-    </div>
     <div class="card" id="aeCard">
       <h3 style="font-size:15px;font-weight:800">تعديل العربية</h3>
       <label for="aeName" style="margin-top:8px">اسم العربية — من فين طالعة</label><input id="aeName" type="text" value="${esc(c.desc)}">
@@ -1742,13 +1735,6 @@ function pageAdminCar(cid){
   app.querySelectorAll('[data-ctm]').forEach(b=>b.onclick=()=>{ store.cars = store.cars.map(x=>x.id===cid?{...x, tripMode:b.dataset.ctm}:x); pageAdminCar(cid); toast('اتحفظ نوع الرحلة'); });
   app.querySelectorAll('[data-cpm]').forEach(b=>b.onclick=()=>{ store.cars = store.cars.map(x=>x.id===cid?{...x, payMode:b.dataset.cpm}:x); pageAdminCar(cid); toast('اتحفظت طريقة الدفع'); });
   app.querySelectorAll('[data-cancel]').forEach(b=>b.onclick=()=>{ store.cars = store.cars.map(x=>x.id===cid?{...x, cancelAllowed:b.dataset.cancel==='1'}:x); pageAdminCar(cid); toast(b.dataset.cancel==='1'?'الإلغاء مسموح':'الإلغاء مقفول'); });
-  document.getElementById('acPhotoSave').onclick = async ()=>{
-    const photo = await readCarPhoto(document.getElementById('acPhoto').files[0]);
-    if(!photo){ toast('\u0627\u062e\u062a\u0627\u0631 \u0635\u0648\u0631\u0629 \u0627\u0644\u0623\u0648\u0644'); return; }
-    store.cars = store.cars.map(x=>x.id===cid?{...x,photo}:x); pageAdminCar(cid); toast('\u0627\u062a\u062d\u0641\u0638\u062a \u0627\u0644\u0635\u0648\u0631\u0629');
-  };
-  const acPD = document.getElementById('acPhotoDel');
-  if(acPD) acPD.onclick = ()=>{ store.cars = store.cars.map(x=>x.id===cid?{...x,photo:''}:x); pageAdminCar(cid); };
   const codeFor = id => 'SH-'+String(Math.abs([...id].reduce((a,ch)=>a*33+ch.charCodeAt(0),7))%90000+10000);
   app.querySelectorAll('[data-zoom]').forEach(im=>im.onclick=()=>{ im.style.maxHeight = im.style.maxHeight==='none' ? '300px' : 'none'; });
   app.querySelectorAll('[data-acok],[data-acno]').forEach(btn=>btn.onclick=()=>{
@@ -2118,7 +2104,6 @@ function pageNewCar(){
         <div><label for="ncBack">سعر العودة</label><input id="ncBack" type="tel" inputmode="numeric" placeholder="جنيه"></div>
         <div><label for="ncRound">سعر ذهاب وعودة</label><input id="ncRound" type="tel" inputmode="numeric" placeholder="جنيه"></div>
       </div>
-      <div style="display:flex;align-items:center;gap:10px;margin-top:12px"><span class="sub" style="margin:0">صورة العربية (اختياري)</span>${upSq('ncPhoto')}</div>
     </div>
     <div class="cta-bar"><div class="cta-inner"><button class="btn" id="ncSave">${I.plus} ضيف العربية</button></div></div>`;
   let ncTrip = 'go';
@@ -2140,8 +2125,7 @@ function pageNewCar(){
     let pointId, pointName='';
     if(known) pointId=known.id;
     else { const ex=store.cars.find(c=>c.pointName===name); if(ex){ pointId=ex.pointId; pointName=ex.pointName; } else { pointId='X'+Date.now().toString(36).toUpperCase(); pointName=name; } }
-    let photo = await readCarPhoto(document.getElementById('ncPhoto').files[0]);
-    if(!photo && pointId==='gamalia') photo = JAMALIYA_PHOTO;
+    const photo = '';
     const d = store.drivers.find(x=>x.id===drv) || {};
     store.cars = store.cars.concat([{id:'C'+Date.now().toString(36).toUpperCase(), driverId:drv, driverName:d.name||'', pointId, pointName, desc:name, seats, departAt:fmtTime(time), dateISO:date, confirmBy:fmtTime(ncPay==='now'?time:conf), cancelBy:g('ncCancel')?fmtTime(g('ncCancel')):'', payMode:ncPay, tripMode:ncTrip, prices:{go:pgo>0?pgo:0,back:pback>0?pback:0,round:pround>0?pround:0}, photo, createdAt:Date.now()}]);
     toast('اتضافت العربية'); location.hash='#/admin';
@@ -2153,7 +2137,7 @@ route();
 </script>
 <script>
 (function(){
-  var B='e85a788b';
+  var B='77be7cf5';
   if(/[?&]b=/.test(location.search)) return;
   try{ if(sessionStorage.getItem('arb_b')===B) return; }catch(e){}
   setTimeout(function(){

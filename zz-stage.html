@@ -272,6 +272,14 @@ body.hascta .nav{display:none}
 .ewn{display:flex;align-items:center;gap:8px}.ewn .pay-num{flex:1;margin:10px 0}
 .ewc{border:1.5px solid var(--brand);background:#fff;color:var(--brand);border-radius:12px;padding:10px 14px;font-weight:700;font-family:inherit;cursor:pointer}
 .ewl{display:flex;align-items:center;gap:10px;margin:2px 0 6px}.ewl b{font-size:17px}
+nav a{position:relative}
+.nbadge{position:absolute;top:2px;inset-inline-start:calc(50% + 6px);min-width:18px;height:18px;border-radius:9px;background:#e0a21b;color:#10203f;font:800 11px/18px system-ui;text-align:center;padding:0 4px;font-style:normal}
+.pend-notice{background:#fff7e3;border:1.5px solid #e0a21b;border-radius:14px;padding:10px 12px;margin-bottom:12px;color:#10203f}
+.pend-notice b{display:block;font-size:14px;margin-bottom:6px}
+.pn-row{display:flex;justify-content:space-between;font-size:13px;padding:4px 0;border-top:1px solid #f0dca8}
+.drv-rate{display:flex;gap:6px;align-items:center;margin:-4px 0 12px;font-weight:800;color:#10203f}
+.drv-rate span{font-weight:600;color:#5b6b86;font-size:13px}
+.drv-rate svg{width:16px;height:16px;color:#e0a21b}
 </style>
 </head>
 <body>
@@ -1074,6 +1082,7 @@ function pageBookings(){
 
 /* ---------- الإدارة والسواق ---------- */
 let adminQ = '';
+function pendingReqs(){ return store.bookings.filter(b=>b.status==='review' || (b.status==='draft' && ((store.cars.find(x=>x.id===b.carId)||{}).payMode!=='now'))); }
 function pageAdmin(){
   if(AUTH_ON){ if(!authReady) return authWait(); if(!isAdminUser()){ location.hash='#/'; return; } }
   const drivers = store.drivers, cars = store.cars, mode = store.settings.payMode==='now' ? 'now' : 'later';
@@ -1082,6 +1091,7 @@ function pageAdmin(){
   app.innerHTML = `
     <button class="back" onclick="location.hash='#/'">${I.chev} الرئيسية</button>
     <h2 class="title">لوحة التحكم</h2>
+    ${(()=>{ const pr=pendingReqs(); return pr.length ? `<div class="pend-notice"><b>${pr.length} طلب مستني ردك</b>${pr.slice(0,6).map(b=>`<div class="pn-row"><span>${esc(b.name||'')}</span><span>${b.status==='review'?'دفع محتاج تأكيد':'طلب حجز'}</span></div>`).join('')}${pr.length>6?`<div class="pn-row"><span>و ${pr.length-6} كمان</span></div>`:''}</div>` : ''; })()}
     <button class="btn" onclick="location.hash='#/newcar'" style="margin-bottom:12px">${I.plus} ضيف عربية</button>
     ${(()=>{ const rf=store.bookings.filter(b=>b.refundDue); return rf.length ? `<div class="card" style="border:1.5px solid #e0a0a0"><h3 style="font-size:15px;font-weight:800;margin:0 0 6px">فلوس لازم تتردّ (${rf.length})</h3><div class="sub" style="margin:0 0 8px">حجوزات اتلغت بعد الدفع. رجّع الفلوس على فودافون كاش بإيدك وبعدين دوس تم.</div>${rf.map(b=>`<div class="kv" style="align-items:center"><span class="k">${esc(b.name)} — <span dir="ltr">${esc(b.senderPhone||b.phone||'')}</span><br><small>${b.price} جنيه</small></span><span class="v"><button class="btn ghost" style="padding:6px 12px" data-refund="${b.id}">تم الرد</button></span></div>`).join('')}</div>` : ''; })()}
     ${(()=>{const all=store.bookings.filter(b=>b.status==='review'); const pq=payQ.trim().toLowerCase(); const q=pq?all.filter(b=>[b.name,b.phone,b.senderPhone,b.ref].some(v=>String(v||'').toLowerCase().includes(pq))):all;return `<div class="card"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><h3 style="font-size:15px;font-weight:800;margin:0">طلبات الدفع قيد المراجعة (${all.length})</h3><button class="dots" id="payBtn" aria-label="بحث"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></button></div><input id="payQ" type="text" ${(pq||paySearchOn)?'':'hidden'} placeholder="ابحث بالاسم أو الرقم أو رقم العملية" value="${esc(payQ)}" style="margin-top:8px">${q.length===0?'<div class="empty" style="padding:14px 0">'+(pq?'مفيش نتيجة.':'مفيش تحويلات مستنية مراجعة.')+'</div>':'<div style="max-height:420px;overflow-y:auto">'+q.map(b=>{const p=findPoint(b.pointId),c=store.cars.find(x=>x.id===b.carId);return `<div class="booking-card" style="border-top:1px solid #e6e8ee;padding-top:10px;margin-top:10px"><h4>${avatar(b.phone,b.name,30)}${esc(b.name)} — ${esc(b.phone)}</h4><div class="bm"><span>${I.pin} ${p?p.name:''}</span><span>${I.car} ${c?esc(c.desc):''}</span><span>${I.wallet} ${b.price} جنيه</span><span>${I.clock} ${esc(b.dateText)}</span>${b.senderPhone?`<span>حوّل من <b dir="ltr" style="display:inline-block">${esc(b.senderPhone)}</b></span>`:''}${b.ref?`<span>رقم العملية ${esc(b.ref)}</span>`:''}</div>${b.shot?`<img src="${b.shot}" alt="" data-zoom style="width:100%;max-height:300px;object-fit:contain;background:#f1f2f6;border-radius:12px;margin-top:8px">`:''}<div class="actions"><button class="btn" data-ok="${b.id}">${I.check} تأكيد الدفع</button><button class="btn ghost" data-no="${b.id}">رفض</button></div></div>`}).join('')+'</div>'}</div>`})()}
@@ -1443,6 +1453,7 @@ function pageDriver(id){
   app.innerHTML = `
     ${isAdm ? `<button class="back" onclick="location.hash='#/admin'">${I.chev} الإدارة</button>` : ''}
     <h2 class="title">عربيتي</h2>
+    <div class="drv-rate">${driverRating(d.id) ? ratingText(driverRating(d.id)) + ' <span>تقييمك</span>' : '<span>لسه مفيش تقييمات</span>'}</div>
     ${mine.length===0 ? `<div class="empty">${I.car}<br>لسه مفيش عربية متضافة ليك.</div>` : ''}
     ${mine.map(c=>{
       const p = findPoint(c.pointId);
@@ -1456,7 +1467,7 @@ function pageDriver(id){
       <div class="card">
         <h3 style="font-size:16px;font-weight:800">${I.car} ${esc(c.desc)}</h3>
         <div class="bm" style="font-size:12.5px;color:var(--muted)">
-          <span>${I.pin} ${p?esc(p.name):''}</span>${carDate(c)?`<span>${I.clock} ${carDate(c)}</span>`:''}<span>${I.clock} تأكيد قبل ${esc(c.confirmBy)}</span><span>${I.user} ${riders.length}/${c.seats}</span>${driverRating(d.id)?`<span>${ratingText(driverRating(d.id))}</span>`:''}</div>
+          <span>${I.pin} ${p?esc(p.name):''}</span>${carDate(c)?`<span>${I.clock} ${carDate(c)}</span>`:''}${c.payMode==='now'?'':`<span>${I.clock} تأكيد قبل ${esc(c.confirmBy)}</span>`}<span>${I.user} ${riders.length}/${c.seats}</span>${driverRating(d.id)?`<span>${ratingText(driverRating(d.id))}</span>`:''}</div>
       </div>
       <h3 style="font-size:15px;font-weight:800;margin:6px 0 10px">الركاب (${riders.length})</h3>
       ${riders.length===0 ? `<div class="empty" style="padding:14px 0">مفيش حد حاجز على العربية دي لسه.</div>` : ''}
@@ -1502,7 +1513,7 @@ function updateNav(){
     `<a href="#/" class="${seg===''||seg==='type'||seg==='form'||seg==='car'?'on':''}">${I.car}<span>الرئيسية</span></a>` +
     `<a href="#/bookings" class="${seg==='bookings'||seg==='msg'||seg==='pay'||seg==='done'?'on':''}">${I.ticket}<span>حجوزاتي</span></a>` +
     `<a href="#/settings" class="${seg==='settings'?'on':''}">${I.user}<span>ملفي</span></a>` +
-    (showAdmin ? `<a href="#/admin" class="${seg==='admin'||seg==='driver'?'on':''}">${I.gear}<span>لوحة التحكم</span></a>`
+    (showAdmin ? `<a href="#/admin" class="${seg==='admin'||seg==='driver'?'on':''}">${I.gear}<span>لوحة التحكم</span>${pendingReqs().length?`<i class="nbadge">${pendingReqs().length}</i>`:''}</a>`
      : myDrv ? `<a href="#/driver/${myDrv.id}" class="${seg==='driver'?'on':''}">${I.steer}<span>لوحة التحكم</span></a>` : '');
   nav.style.display = (seg==='login'||seg==='register'||seg==='form') ? 'none' : '';
   document.body.classList.toggle('hascta', !!document.querySelector('.cta-bar'));

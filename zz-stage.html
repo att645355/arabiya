@@ -457,7 +457,9 @@ const carPrice = (c,type) => { const v = c && c.prices && Number(c.prices[type])
 const tomorrowISO = () => { const d=new Date(); d.setDate(d.getDate()+1); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
 const carDate = c => c.dateISO ? fmtDate(c.dateISO) : '';
 const tripsOf = c => c.tripMode==='go' ? ['go'] : c.tripMode==='back' ? ['back'] : c.tripMode==='round' ? ['round'] : ['go','back','round'];
-const clockMs = (c,txt) => { if(!c.dateISO) return null; const m=String(txt||'').match(/(\d+):(\d+)\s*(\S)/); if(!m) return null; let h=+m[1]%12; if(m[3]==='م') h+=12; const d=new Date(c.dateISO+'T00:00:00'); d.setHours(h,+m[2],0,0); return d.getTime(); };
+const cairoMs = (iso,h,mi) => { const [y,mo,d]=iso.split('-').map(Number); const f=new Intl.DateTimeFormat('en-US',{timeZone:'Africa/Cairo',hourCycle:'h23',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}); const wall=t=>{const p={}; f.formatToParts(new Date(t)).forEach(x=>p[x.type]=+x.value); return Date.UTC(p.year,p.month-1,p.day,p.hour,p.minute)}; const want=Date.UTC(y,mo-1,d,h,mi); let t=want; t-= (wall(t)-want); t-= (wall(t)-want); return t; };
+const clockMs = (c,txt) => { if(!c.dateISO) return null; const m=String(txt||'').match(/(\\d+):(\\d+)\\s*(\\S)/); if(!m) return null; let h=+m[1]%12; if(m[3]==='م') h+=12; return cairoMs(c.dateISO,h,+m[2]); };
+const msFields = c => { const o={}; const a=clockMs(c,c.payMode==='now'?c.departAt:c.confirmBy), b=clockMs(c,c.cancelBy||c.departAt||c.confirmBy); if(a!==null) o.closeMs=a; if(b!==null) o.cancelByMs=b; return o; };
 const bookClosed = c => { const t=clockMs(c,c.confirmBy); return t!==null && Date.now()>=t; };
 const liveWindow = c => { const t=clockMs(c,c.departAt||c.confirmBy); if(t===null) return false; const n=Date.now(); return n>=t-3600000 && n<=t+3*3600000; };
 const carStats = c => seatCounts(c);
@@ -1184,7 +1186,7 @@ function pageAdmin(){
 async function adminCreateAccount(acc){
   if(store.users.some(u=>u.phone===acc.phone)){ toast('الرقم ده متسجل قبل كده'); return false; }
   if(!AUTH_ON){
-    store.users = store.users.concat([{name:acc.name, phone:acc.phone, email:acc.email, branch:acc.branch, photo:acc.photo, createdAt:Date.now()}]);
+    store.users = store.users.concat([{name:acc.name, phone:acc.phone, email:acc.email, branch:acc.branch, photo:acc.photo, createdAt:Date.now()}].map(c=>({...c,...msFields(c)})));
     return true;
   }
   const tmp = firebase.initializeApp(FIREBASE_CONFIG, 'tmp-'+Date.now());
@@ -1284,7 +1286,7 @@ function pageAdminCar(cid){
       else { const ex=store.cars.find(x=>x.pointName===name); if(ex){ pointId=ex.pointId; pointName=ex.pointName; } else { pointId='X'+Date.now().toString(36).toUpperCase(); pointName=name; } }
     }
     const d = store.drivers.find(x=>x.id===drv) || {};
-    store.cars = store.cars.map(x=>x.id===cid?{...x, desc:name, pointId, pointName, seats, departAt:fmtTime(time), confirmBy:fmtTime(c.payMode==='now'?time:conf), cancelBy:g('aeCancel')?fmtTime(g('aeCancel')):'', dateISO:date, driverId:drv, driverName:d.name||'', prices:{go:pgo>0?pgo:((c.prices&&c.prices.go)||0),back:pback>0?pback:((c.prices&&c.prices.back)||0),round:pround>0?pround:((c.prices&&c.prices.round)||0)}}:x);
+    store.cars = store.cars.map(x=>x.id===cid?{...x, desc:name, pointId, pointName, seats, departAt:fmtTime(time), confirmBy:fmtTime(c.payMode==='now'?time:conf), cancelBy:g('aeCancel')?fmtTime(g('aeCancel')):'', dateISO:date, driverId:drv, driverName:d.name||'', prices:{go:pgo>0?pgo:((c.prices&&c.prices.go)||0),back:pback>0?pback:((c.prices&&c.prices.back)||0),round:pround>0?pround:((c.prices&&c.prices.round)||0)}}:x).map(x=>x.id===cid?{...x,...msFields(x)}:x);
     if(drv!==(c.driverId||'')) store.bookings = store.bookings.map(b=>b.carId===cid?{...b, driverUid:drv}:b);
     pageAdminCar(cid); toast('اتحفظ التعديل');
   };

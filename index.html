@@ -37,11 +37,9 @@ header.top{display:none!important}
 .kmenu{position:absolute;top:44px;left:0;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 26px rgba(23,35,59,.18);min-width:180px;overflow:hidden}
 .kmenu button{display:block;width:100%;text-align:right;padding:12px 14px;background:#fff;border:0;font:inherit;font-size:13.5px;font-weight:700;color:var(--ink);cursor:pointer}
 .kmenu button+button{border-top:1px solid var(--line)}
-.footbar{position:fixed;left:0;right:0;bottom:62px;z-index:24;display:flex;gap:8px;padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid var(--line);box-shadow:0 -4px 14px rgba(23,35,59,.06);max-width:480px;margin:0 auto}
-.footbar a{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:10px;border-radius:12px;border:1.5px solid var(--line);background:#fff;color:var(--ink);font-weight:700;font-size:13px;text-decoration:none}
+.footbar{display:flex;gap:8px;padding:4px 14px 22px;background:none;border:0;box-shadow:none;max-width:480px;margin:0 auto;width:100%}
+.footbar a{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:12px 6px;border:0;background:none;color:var(--brand);font-weight:800;font-size:13.5px;text-decoration:none}
 .footbar a svg{width:18px;height:18px;color:var(--brand)}
-body.nonav .footbar{bottom:0}
-body.hascta .footbar{display:none}
 header.top{
   position:sticky;top:0;z-index:20;
   background:var(--ink);color:#fff;
@@ -223,7 +221,7 @@ header.top .iconbtn{display:none}
 header.top a.wabtn{display:grid}
 .support-line{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#fff;border-radius:14px;padding:10px 14px;margin:0 0 12px;color:var(--ink);text-decoration:none;font-size:13.5px;box-shadow:0 1px 4px rgba(20,30,60,.08)}
 .support-line svg{width:18px;height:18px;color:var(--brand)}
-main{padding:14px 14px 200px}
+main{padding:14px 14px 96px}
 .card,.type-card{border:none;border-radius:16px;box-shadow:0 1px 4px rgba(23,35,59,.1)}
 .note,.remind{border-radius:14px}
 input,select{border:1px solid #e2e6ee;border-radius:14px;padding:12px 14px;font-size:16px}

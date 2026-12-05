@@ -459,6 +459,10 @@ nav a{position:relative}
 .ad-cnt{font-size:12.5px;font-weight:800;color:var(--muted)}
 .ad-chev{color:#c3cad8;display:flex}
 .ad-chev svg{width:16px;height:16px}
+.sec-h{font-size:12px;font-weight:800;color:#9aa3b5;letter-spacing:.3px;margin:4px 2px 10px}
+.nb{background:#e8a13a;color:#1b2540;font-size:10px;font-weight:800;border-radius:99px;min-width:16px;padding:0 5px;line-height:16px;text-align:center;margin-inline-start:6px}
+.nav a{position:relative}
+.nav a .nb.nbn{position:absolute;top:2px;inset-inline-end:16px;margin:0}
 </style>
 </head>
 <body>
@@ -684,6 +688,124 @@ async function copyText(t){
   toast('\u0627\u062a\u0646\u0633\u062e \u0627\u0644\u0644\u064a\u0646\u0643');
 }
 function wireCopy(){ app.querySelectorAll('[data-copylink]').forEach(b=>b.onclick=()=>copyText(carLink(b.dataset.copylink))); }
+function pageCarAdmin(c){
+  const p = findPoint(c.pointId), st = carStats(c);
+  const d = store.drivers.find(x=>x.id===c.driverId) || (c.driverName ? {id:c.driverId, name:c.driverName, phone:''} : null);
+  const riders = store.bookings.filter(b=>b.carId===c.id && b.status!=='cancelled' && b.status!=='rejected').sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+  const ed = window.__carEdit === c.id;
+  const codeFor = id => 'SH-'+String(Math.abs([...id].reduce((a,ch)=>a*33+ch.charCodeAt(0),7))%90000+10000);
+  app.innerHTML = `
+    <div class="carmenu">
+      <button class="cm-btn" id="carMenuBtn" aria-label="خيارات العربية">${I.dots}</button>
+      <div class="cm-list" id="carMenuList" hidden>
+        <button id="cmEdit">${I.gear} تعديل بيانات العربية</button>
+        <button data-copylink="${c.id}">${I.copy} نسخ رابط العربية</button>
+        <button data-go="#/acar/${c.id}">${I.plus} ضيف راكب يدوي</button>
+      </div>
+    </div>
+    <button class="back" onclick="location.hash='#/admin'">${I.chev} لوحة التحكم</button>
+    <h2 class="title">${esc(c.desc)}</h2>
+    <p class="sub">${esc(p?p.name:'')}${c.dateISO?' — '+carDate(c):''}${c.departAt?' · '+esc(c.departAt):''}<br>حاجزين ${st.booked} · دفعهم اتأكد ${st.paid} من ${c.seats}</p>
+    <h3 class="sec-h">السواق</h3>
+    ${d ? `<div class="card booking-card"><div style="display:flex;align-items:center;gap:12px">${avatar(d.phone,d.name,44)}<div style="flex:1;min-width:0"><div style="font-size:15px;font-weight:800;color:var(--ink)">${esc(d.name)}${vbadge(d)}</div>${d.phone?`<div style="font-size:12px;font-weight:700;color:var(--muted);margin-top:2px" dir="ltr">${esc(d.phone)}</div>`:''}</div><button class="btn ghost" style="width:auto;padding:8px 12px" onclick="location.hash='#/driver/${esc(d.id)}'">صفحة السواق</button></div></div>`
+      : `<div class="card"><p class="sub" style="margin:0">مفيش سواق متعيّن على العربية دي. تعيّنه من «تعديل بيانات العربية».</p></div>`}
+    <h3 class="sec-h">الركاب (${riders.length})</h3>
+    ${riders.length===0 ? `<div class="empty">${I.user}<br>مفيش حد حاجز لسه.</div>` : riders.map(b=>`
+      <div class="card booking-card">
+        <h4>${avatar(b.phone,b.name,30)}${esc(b.name)} — <span dir="ltr" style="display:inline-block">${esc(b.phone)}</span></h4>
+        <div class="bm">
+          <span>${esc(stLabel[b.status]||b.status)}</span>
+          <span>${I.user} ${b.seats||1} كراسي</span>
+          <span>${I.wallet} ${b.price||''} جنيه</span>
+          ${b.typeName?`<span>${esc(b.typeName)}</span>`:''}
+          ${b.branch?`<span>${I.pin} ${esc(b.branch)}</span>`:''}
+          ${b.senderPhone?`<span>حوّل من <b dir="ltr" style="display:inline-block">${esc(b.senderPhone)}</b></span>`:''}
+        </div>
+        ${b.shot?`<img src="${b.shot}" alt="" data-zoom style="width:100%;max-height:300px;object-fit:contain;background:#f1f2f6;border-radius:12px;margin-top:8px">`:''}
+        <div class="actions">${b.status==='review'?`<button class="btn" data-ok="${b.id}">${I.check} تأكيد الدفع</button><button class="btn ghost" data-no="${b.id}">رفض</button>`:''}${b.status==='draft'?`<button class="btn ghost" data-ok="${b.id}">اتدفع (تأكيد يدوي)</button>`:''}<button class="btn ghost" data-acdel="${b.id}">شيل من العربية</button></div>
+      </div>`).join('')}
+    ${ed ? `<h3 class="sec-h">بيانات العربية</h3>${carEditCard(c)}` : ''}`;
+  wireCopy();
+  const mb = document.getElementById('carMenuBtn'), ml = document.getElementById('carMenuList');
+  if(mb && ml){ mb.onclick = e=>{ e.stopPropagation(); ml.hidden = !ml.hidden; };
+    document.addEventListener('click', ()=>{ if(!ml.hidden) ml.hidden = true; }); }
+  const ce = document.getElementById('cmEdit');
+  if(ce) ce.onclick = ()=>{ window.__carEdit = ed ? null : c.id; route(); if(!ed){ const card=document.getElementById('aeCard'); if(card) card.scrollIntoView({behavior:'smooth',block:'center'}); } };
+  app.querySelectorAll('[data-go]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); location.hash=b.dataset.go; });
+  app.querySelectorAll('[data-zoom]').forEach(im=>im.onclick=()=>{ im.style.maxHeight = im.style.maxHeight==='none' ? '300px' : 'none'; });
+  app.querySelectorAll('[data-ok],[data-no]').forEach(btn=>btn.onclick=()=>{
+    const id = btn.dataset.ok||btn.dataset.no, all = store.bookings, i = all.findIndex(x=>x.id===id); if(i<0) return;
+    if(btn.dataset.ok){ all[i].status='confirmed'; all[i].code=codeFor(id); } else all[i].status='rejected';
+    store.bookings = all; route(); toast(btn.dataset.ok?'اتأكد الدفع':'اترفض التحويل');
+  });
+  app.querySelectorAll('[data-acdel]').forEach(btn=>btn.onclick=()=>{
+    const id = btn.dataset.acdel; if(!confirm('تشيل الراكب ده من العربية؟')) return;
+    store.bookings = store.bookings.filter(b=>b.id!==id); route(); toast('اتشال من العربية');
+  });
+  if(ed) wireCarEdit(c.id);
+}
+
+function carEditCard(c){
+  return `
+    <div class="card" id="aeCard">
+      <h3 style="font-size:15px;font-weight:800">تعديل العربية</h3>
+      <label for="aeName" style="margin-top:8px">اسم العربية — من فين طالعة</label><input id="aeName" type="text" value="${esc(c.desc)}">
+      <label for="aeTime">ميعاد العربية</label><input id="aeTime" type="time" value="${to24(c.departAt)}">
+      ${c.payMode==='now'?'':`<div class="tm-box">
+        <div class="tm-h">${I.clock} وقت الحجز والتأكيد</div>
+        <div class="two-col"><div><label for="aeBookFrom">الحجز يفتح الساعة (اختياري)</label><input id="aeBookFrom" type="time" value="${to24(c.bookFrom||'')}"></div>
+        <div><label for="aeBookUntil">الحجز يقفل الساعة (اختياري)</label><input id="aeBookUntil" type="time" value="${to24(c.bookUntil||'')}"></div></div>
+        <label for="aeConf">آخر معاد لتأكيد الحجز</label><input id="aeConf" type="time" value="${to24(c.confirmBy)}">
+        <p class="sub" style="margin:6px 0 0">الحجز بيفضل مفتوح لحد آخر معاد التأكيد لو سبت خانات الفتح والقفل فاضية.</p>
+      </div>`}
+      <div class="tm-box">
+        <div class="tm-h">${I.clock} إلغاء الحجز</div>
+        <div class="chip-row"><button class="chip ${c.cancelAllowed===false?'':'on'}" data-cancel="1">مسموح بالإلغاء</button><button class="chip ${c.cancelAllowed===false?'on':''}" data-cancel="0">مقفول</button></div>
+        ${c.cancelAllowed===false?'<p class="sub" style="margin:6px 0 0">الإلغاء مقفول للعربية دي، والراكب مش هيقدر يلغي.</p>':`<label for="aeCancel" style="margin-top:8px">آخر معاد لإلغاء الحجز (لو فاضي: لحد ميعاد العربية)</label><input id="aeCancel" type="time" value="${to24(c.cancelBy||'')}">`}
+      </div>
+      <label for="aeDate">التاريخ</label><input id="aeDate" type="date" value="${esc(c.dateISO||'')}" oninput="var d=document.getElementById('aeDateTxt'); if(d) d.textContent=this.value?fmtDate(this.value):''">
+      <div class="sub" id="aeDateTxt" style="margin:2px 0 0">${carDate(c)}</div>
+      <label for="aeDriver">السواق</label>
+      <select id="aeDriver"><option value="">بدون سواق دلوقتي</option>${store.drivers.map(d=>`<option value="${esc(d.id)}" ${d.id===c.driverId?'selected':''}>${esc(d.name)} — ${esc(d.phone)}${d.verified===false?'':' · موثّق'}</option>`).join('')}</select>
+      <div class="two-col"><div><label for="aeSeats">عدد الكراسي</label><input id="aeSeats" type="tel" inputmode="numeric" value="${c.seats||''}"></div>
+      <div><label for="aeMax">أقصى كراسي في الحجز الواحد</label><input id="aeMax" type="tel" inputmode="numeric" value="${c.maxSeats||2}"></div></div>
+      <p class="sub" style="margin:2px 0 8px">الراكب يقدر يحجز لحد العدد ده في مرة واحدة. الافتراضي 2.</p>
+      <div class="two-col"><div ${tripsOf(c).includes('go')?'':'style="display:none"'}><label for="aeGo">سعر الذهاب</label><input id="aeGo" type="tel" inputmode="numeric" value="${(c.prices&&c.prices.go)||''}"></div>
+      <div ${tripsOf(c).includes('back')?'':'style="display:none"'}><label for="aeBack">سعر العودة</label><input id="aeBack" type="tel" inputmode="numeric" value="${(c.prices&&c.prices.back)||''}"></div></div>
+      <div class="two-col"><div ${tripsOf(c).includes('round')?'':'style="display:none"'}><label for="aeRound">سعر ذهاب وعودة</label><input id="aeRound" type="tel" inputmode="numeric" value="${(c.prices&&c.prices.round)||''}"></div><div></div></div>
+      <div class="actions"><button class="btn" id="aeSave">${I.check} احفظ التعديل</button></div>
+    </div>
+  `;
+}
+function wireCarEdit(cid){
+  const c = store.cars.find(x=>x.id===cid); if(!c) return;
+  const aeSave = document.getElementById('aeSave'); if(!aeSave) return;
+  aeSave.onclick = ()=>{
+    const g = id=>document.getElementById(id).value.trim();
+    const name=g('aeName'), time=g('aeTime'), conf=g('aeConf'), date=g('aeDate'), drv=g('aeDriver');
+    const seats=parseInt(g('aeSeats'),10), pgo=parseInt(g('aeGo'),10), pback=parseInt(g('aeBack'),10), pround=parseInt(g('aeRound'),10);
+    let ok=true; const mark=(id,bad)=>{ document.getElementById(id).classList.toggle('err',bad); if(bad) ok=false; };
+    mark('aeName', name.length<2); mark('aeTime', !time); mark('aeConf', c.payMode!=='now' && !conf); mark('aeDate', !date);
+    const maxS = parseInt(g('aeMax'),10) || 2;
+    mark('aeSeats', !(seats>0) || seats<carStats(c).booked); mark('aeMax', !(maxS>0) || maxS>seats); const et=tripsOf(c); mark('aeGo', et.includes('go') && !(pgo>0)); mark('aeBack', et.includes('back') && !(pback>0)); mark('aeRound', et.includes('round') && !(pround>0));
+    if(!ok){ toast('راجع الخانات الحمرا (الكراسي مينفعش تقل عن الحاجزين)'); return; }
+    let pointId=c.pointId, pointName=c.pointName||'';
+    if(name!==c.desc){
+      const known = POINTS.find(p=>p.name===name);
+      if(known){ pointId=known.id; pointName=''; }
+      else { const ex=store.cars.find(x=>x.pointName===name); if(ex){ pointId=ex.pointId; pointName=ex.pointName; } else { pointId='X'+Date.now().toString(36).toUpperCase(); pointName=name; } }
+    }
+    const d = store.drivers.find(x=>x.id===drv) || {};
+    const bf = document.getElementById('aeBookFrom'), bu = document.getElementById('aeBookUntil'), ac = document.getElementById('aeCancel');
+    const bookFrom = bf && bf.value ? fmtTime(bf.value) : '';
+    const bookUntil = bu && bu.value ? fmtTime(bu.value) : '';
+    const cancelBy = ac && ac.value ? fmtTime(ac.value) : '';
+    store.cars = store.cars.map(x=>x.id===cid?{...x, desc:name, pointId, pointName, seats, maxSeats:Math.max(1,Math.min(maxS,seats)), bookFrom, bookUntil, cancelAllowed:c.cancelAllowed!==false, departAt:fmtTime(time), confirmBy:fmtTime(c.payMode==='now'?time:conf), cancelBy:g('aeCancel')?fmtTime(g('aeCancel')):'', dateISO:date, driverId:drv, driverName:d.name||'', prices:{go:pgo>0?pgo:((c.prices&&c.prices.go)||0),back:pback>0?pback:((c.prices&&c.prices.back)||0),round:pround>0?pround:((c.prices&&c.prices.round)||0)}}:x).map(x=>x.id===cid?{...x,...msFields(x)}:x);
+    if(drv!==(c.driverId||'')) store.bookings = store.bookings.map(b=>b.carId===cid?{...b, driverUid:drv}:b);
+    route(); toast('اتحفظ التعديل');
+  };
+}
+
 function pageCar(cid){
   const c = store.cars.find(x=>x.id===cid);
   if(!c){
@@ -691,6 +813,7 @@ function pageCar(cid){
     return;
   }
   const p = findPoint(c.pointId), d = store.drivers.find(x=>x.id===c.driverId) || (c.driverName ? {id:c.driverId, name:c.driverName, phone:''} : null);
+  if(AUTH_ON && isAdminUser()) return pageCarAdmin(c);
   const left = seatsLeft(c), full = left<=0;
   app.innerHTML = `
     <div class="carmenu">
@@ -1363,7 +1486,7 @@ function pageBookings(){
 /* ---------- الإدارة والسواق ---------- */
 let adminQ = '';
 function pendingReqs(){ return store.bookings.filter(b=>b.status==='review' || (b.status==='draft' && ((store.cars.find(x=>x.id===b.carId)||{}).payMode!=='now'))); }
-const adRow = (href, ic, lbl, cnt, sub) => `<div class="ad-row" data-go="${href}"><span class="ad-ico">${ic}</span><span class="ad-lbl">${esc(lbl)}${sub?`<small>${sub}</small>`:''}</span>${cnt!==''&&cnt!==undefined?`<span class="ad-cnt">${cnt}</span>`:''}<span class="ad-chev">${I.chev}</span></div>`;
+const adRow = (href, ic, lbl, cnt, sub, nb) => `<div class="ad-row" data-go="${href}"><span class="ad-ico">${ic}</span><span class="ad-lbl">${esc(lbl)}${sub?`<small>${sub}</small>`:''}</span>${nb?`<span class="nb">${nb}</span>`:''}${cnt!==''&&cnt!==undefined?`<span class="ad-cnt">${cnt}</span>`:''}<span class="ad-chev">${I.chev}</span></div>`;
 const adHead = (title, sub, dotsId, menuHtml, extra) => `
   <div class="ad-head">
     <div><div class="ad-hi">${esc(title)}</div>${sub?`<div class="ad-sub">${sub}</div>`:''}</div>
@@ -1381,7 +1504,7 @@ function adUserRow(u, drivers){
 function pageAdmin(){
   if(!admGuard()) return;
   const me = store.user || {};
-  const pr = pendingReqs(), rv = store.bookings.filter(b=>b.status==='review'), rf = store.bookings.filter(b=>b.refundDue);
+  const pr = pendingReqs(), rv = store.bookings.filter(b=>b.status==='review'), rf = store.bookings.filter(b=>b.refundDue), nb = admNew();
   const first = String(me.name||'').trim().split(/\s+/)[0] || 'مدير';
   let dayTxt = '';
   try{ dayTxt = new Date().toLocaleDateString('ar-EG',{weekday:'long',day:'numeric',month:'long'}); }catch(e){ dayTxt=''; }
@@ -1395,8 +1518,8 @@ function pageAdmin(){
     </div>
     ${rf.length ? `<div class="card" style="border:1.5px solid #e0a0a0"><h3 style="font-size:15px;font-weight:800;margin:0 0 6px">فلوس لازم تتردّ (${rf.length})</h3><div class="sub" style="margin:0 0 8px">حجوزات اتلغت بعد الدفع. رجّع الفلوس على فودافون كاش بإيدك وبعدين دوس تم.</div>${rf.map(b=>`<div class="kv" style="align-items:center"><span class="k">${esc(b.name)} — <span dir="ltr">${esc(b.senderPhone||b.phone||'')}</span><br><small>${b.price} جنيه</small></span><span class="v"><button class="btn ghost" style="padding:6px 12px" data-refund="${b.id}">تم الرد</button></span></div>`).join('')}</div>` : ''}
     <div class="ad-list">
-      ${adRow('#/reqs', I.ticket, 'طلبات الحجز', pr.length, 'الطلبات المستنية قرارك')}
-      ${adRow('#/pays', I.wallet, 'تأكيد طلبات الدفع', rv.length, 'تحويلات فودافون كاش محتاجة مراجعة')}
+      ${adRow('#/reqs', I.ticket, 'طلبات الحجز', pr.length, 'الطلبات المستنية قرارك', nb.reqs)}
+      ${adRow('#/pays', I.wallet, 'تأكيد طلبات الدفع', rv.length, 'تحويلات فودافون كاش محتاجة مراجعة', nb.pays)}
       ${adRow('#/accounts', I.user, 'الحسابات', store.users.length, 'كل المسجلين على العربية')}
       ${adRow('#/drivers', I.steer, 'السواقين', store.drivers.length, 'السواقين وعربياتهم')}
       ${adRow('#/cars', I.car, 'العربيات', store.cars.length, 'كل العربيات وحجزها')}
@@ -1429,6 +1552,7 @@ function pageReqs(){
       </div>`;
     }).join('')}`;
   wireAdmin();
+  admMarkSeen('reqs');
   const cl = document.getElementById('rqClear');
   if(cl) cl.onclick = ()=>{
     if(!list.length){ toast('مفيش طلبات تتمسح'); return; }
@@ -1481,7 +1605,7 @@ function pageCars(){
   app.innerHTML = `
     <button class="back" onclick="location.hash='#/admin'">${I.chev} لوحة التحكم</button>
     ${adHead('العربيات', `${cars.length} عربية على الخط`)}
-    ${cars.length===0 ? `<div class="empty">${I.car}<br>مفيش عربيات لسه.</div>` : `<div class="ad-list">${cars.map(c=>{ const st=carStats(c), d=store.drivers.find(x=>x.id===c.driverId); return adRow('#/acar/'+c.id, I.car, c.desc, st.booked+'/'+c.seats, `${esc(carDate(c)||'')}${c.departAt?' · '+esc(c.departAt):''} · ${d?esc(d.name):'من غير سواق'}`); }).join('')}</div>`}`;
+    ${cars.length===0 ? `<div class="empty">${I.car}<br>مفيش عربيات لسه.</div>` : `<div class="ad-list">${cars.map(c=>{ const st=carStats(c), d=store.drivers.find(x=>x.id===c.driverId); return adRow('#/car/'+c.id, I.car, c.desc, st.booked+'/'+c.seats, `${esc(carDate(c)||'')}${c.departAt?' · '+esc(c.departAt):''} · ${d?esc(d.name):'من غير سواق'}`); }).join('')}</div>`}`;
   wireAdmin();
 }
 
@@ -1501,6 +1625,7 @@ function pagePays(){
         <div class="actions"><button class="btn" data-ok="${b.id}">${I.check} تأكيد الدفع</button><button class="btn ghost" data-no="${b.id}">رفض</button></div></div>`;
     }).join('')}`;
   wireAdmin();
+  admMarkSeen('pays');
   const pi = document.getElementById('payQ');
   pi.oninput = ()=>{ payQ = pi.value; const pos = pi.selectionStart; route(); const n=document.getElementById('payQ'); if(n){ n.focus(); n.setSelectionRange(pos,pos); } };
   document.getElementById('payBtn').onclick = ()=>{ paySearchOn=!paySearchOn; const i=document.getElementById('payQ'); i.hidden=!paySearchOn; if(paySearchOn) i.focus(); else { payQ=''; route(); } };
@@ -1634,6 +1759,30 @@ async function adminCreateAccount(acc){
 
 let acQ = '';
 let adminAdd = false, adminSearchOn = false, payQ = '', paySearchOn = false, drvQ = '', drvSearchOn = false;
+let admSeen = null;
+const admSeenKey = () => 'arabiya_adm_seen_' + ((authUser && authUser.uid) || 'admin');
+function admSeenLoad(){
+  if(admSeen) return admSeen;
+  try{ admSeen = JSON.parse(localStorage.getItem(admSeenKey()) || '{}') || {}; }catch(e){ admSeen = {}; }
+  if(!Array.isArray(admSeen.reqs)) admSeen.reqs = [];
+  if(!Array.isArray(admSeen.pays)) admSeen.pays = [];
+  return admSeen;
+}
+function admSeenSave(){ try{ localStorage.setItem(admSeenKey(), JSON.stringify(admSeen)); }catch(e){} }
+function admNew(){
+  if(!(AUTH_ON && isAdminUser())) return {reqs:0, pays:0, total:0};
+  const sn = admSeenLoad();
+  const reqs = pendingReqs().filter(b=>sn.reqs.indexOf(b.id)<0).length;
+  const pays = store.bookings.filter(b=>b.status==='review' && sn.pays.indexOf(b.id)<0).length;
+  return {reqs, pays, total: reqs + pays};
+}
+function admMarkSeen(kind){
+  if(!(AUTH_ON && isAdminUser())) return;
+  const sn = admSeenLoad();
+  if(kind==='reqs') sn.reqs = pendingReqs().map(b=>b.id);
+  if(kind==='pays') sn.pays = store.bookings.filter(b=>b.status==='review').map(b=>b.id);
+  admSeenSave();
+}
 function to24(t){ const m=String(t||'').match(/(\d+):(\d+)\s*(\S)/); if(!m) return ''; let h=+m[1]; const pm=m[3]==='م'; if(pm&&h<12) h+=12; if(!pm&&h===12) h=0; return String(h).padStart(2,'0')+':'+m[2]; }
 const stLabel = {draft:'حاجز (لسه مدفعش)', review:'قيد المراجعة', confirmed:'دفع متأكد'};
 function pageAdminCar(cid){
@@ -1665,34 +1814,7 @@ function pageAdminCar(cid){
         <button class="chip ${c.payMode==='now'?'on':''}" data-cpm="now">ادفع على طول</button>
       </div>
     </div>
-    <div class="card" id="aeCard">
-      <h3 style="font-size:15px;font-weight:800">تعديل العربية</h3>
-      <label for="aeName" style="margin-top:8px">اسم العربية — من فين طالعة</label><input id="aeName" type="text" value="${esc(c.desc)}">
-      <label for="aeTime">ميعاد العربية</label><input id="aeTime" type="time" value="${to24(c.departAt)}">
-      ${c.payMode==='now'?'':`<div class="tm-box">
-        <div class="tm-h">${I.clock} وقت الحجز والتأكيد</div>
-        <div class="two-col"><div><label for="aeBookFrom">الحجز يفتح الساعة (اختياري)</label><input id="aeBookFrom" type="time" value="${to24(c.bookFrom||'')}"></div>
-        <div><label for="aeBookUntil">الحجز يقفل الساعة (اختياري)</label><input id="aeBookUntil" type="time" value="${to24(c.bookUntil||'')}"></div></div>
-        <label for="aeConf">آخر معاد لتأكيد الحجز</label><input id="aeConf" type="time" value="${to24(c.confirmBy)}">
-        <p class="sub" style="margin:6px 0 0">الحجز بيفضل مفتوح لحد آخر معاد التأكيد لو سبت خانات الفتح والقفل فاضية.</p>
-      </div>`}
-      <div class="tm-box">
-        <div class="tm-h">${I.clock} إلغاء الحجز</div>
-        <div class="chip-row"><button class="chip ${c.cancelAllowed===false?'':'on'}" data-cancel="1">مسموح بالإلغاء</button><button class="chip ${c.cancelAllowed===false?'on':''}" data-cancel="0">مقفول</button></div>
-        ${c.cancelAllowed===false?'<p class="sub" style="margin:6px 0 0">الإلغاء مقفول للعربية دي، والراكب مش هيقدر يلغي.</p>':`<label for="aeCancel" style="margin-top:8px">آخر معاد لإلغاء الحجز (لو فاضي: لحد ميعاد العربية)</label><input id="aeCancel" type="time" value="${to24(c.cancelBy||'')}">`}
-      </div>
-      <label for="aeDate">التاريخ</label><input id="aeDate" type="date" value="${esc(c.dateISO||'')}" oninput="var d=document.getElementById('aeDateTxt'); if(d) d.textContent=this.value?fmtDate(this.value):''">
-      <div class="sub" id="aeDateTxt" style="margin:2px 0 0">${carDate(c)}</div>
-      <label for="aeDriver">السواق</label>
-      <select id="aeDriver"><option value="">بدون سواق دلوقتي</option>${store.drivers.map(d=>`<option value="${esc(d.id)}" ${d.id===c.driverId?'selected':''}>${esc(d.name)} — ${esc(d.phone)}${d.verified===false?'':' · موثّق'}</option>`).join('')}</select>
-      <div class="two-col"><div><label for="aeSeats">عدد الكراسي</label><input id="aeSeats" type="tel" inputmode="numeric" value="${c.seats||''}"></div>
-      <div><label for="aeMax">أقصى كراسي في الحجز الواحد</label><input id="aeMax" type="tel" inputmode="numeric" value="${c.maxSeats||2}"></div></div>
-      <p class="sub" style="margin:2px 0 8px">الراكب يقدر يحجز لحد العدد ده في مرة واحدة. الافتراضي 2.</p>
-      <div class="two-col"><div ${tripsOf(c).includes('go')?'':'style="display:none"'}><label for="aeGo">سعر الذهاب</label><input id="aeGo" type="tel" inputmode="numeric" value="${(c.prices&&c.prices.go)||''}"></div>
-      <div ${tripsOf(c).includes('back')?'':'style="display:none"'}><label for="aeBack">سعر العودة</label><input id="aeBack" type="tel" inputmode="numeric" value="${(c.prices&&c.prices.back)||''}"></div></div>
-      <div class="two-col"><div ${tripsOf(c).includes('round')?'':'style="display:none"'}><label for="aeRound">سعر ذهاب وعودة</label><input id="aeRound" type="tel" inputmode="numeric" value="${(c.prices&&c.prices.round)||''}"></div><div></div></div>
-      <div class="actions"><button class="btn" id="aeSave">${I.check} احفظ التعديل</button></div>
-    </div>
+    ${carEditCard(c)}
     <div class="card">
       <h3 style="font-size:15px;font-weight:800">ضيف راكب يدوي</h3>
       <input id="acSearch" type="text" placeholder="ابحث بالاسم أو الرقم" value="${esc(acQ)}" style="margin-top:8px">
@@ -1706,30 +1828,7 @@ function pageAdminCar(cid){
       ${b.shot?`<img src="${b.shot}" alt="" data-zoom style="width:100%;max-height:300px;object-fit:contain;background:#f1f2f6;border-radius:12px;margin-top:8px">`:''}
       <div class="actions">${b.status==='review'?`<button class="btn" data-acok="${b.id}">${I.check} تأكيد الدفع</button><button class="btn ghost" data-acno="${b.id}">رفض</button>`:''}${b.status==='draft'?`<button class="btn ghost" data-acok="${b.id}">اتدفع (تأكيد يدوي)</button>`:''}<button class="btn ghost" data-acdel="${b.id}">شيل من العربية</button></div></div>`).join('')}
   `;
-  document.getElementById('aeSave').onclick = ()=>{
-    const g = id=>document.getElementById(id).value.trim();
-    const name=g('aeName'), time=g('aeTime'), conf=g('aeConf'), date=g('aeDate'), drv=g('aeDriver');
-    const seats=parseInt(g('aeSeats'),10), pgo=parseInt(g('aeGo'),10), pback=parseInt(g('aeBack'),10), pround=parseInt(g('aeRound'),10);
-    let ok=true; const mark=(id,bad)=>{ document.getElementById(id).classList.toggle('err',bad); if(bad) ok=false; };
-    mark('aeName', name.length<2); mark('aeTime', !time); mark('aeConf', c.payMode!=='now' && !conf); mark('aeDate', !date);
-    const maxS = parseInt(g('aeMax'),10) || 2;
-    mark('aeSeats', !(seats>0) || seats<carStats(c).booked); mark('aeMax', !(maxS>0) || maxS>seats); const et=tripsOf(c); mark('aeGo', et.includes('go') && !(pgo>0)); mark('aeBack', et.includes('back') && !(pback>0)); mark('aeRound', et.includes('round') && !(pround>0));
-    if(!ok){ toast('راجع الخانات الحمرا (الكراسي مينفعش تقل عن الحاجزين)'); return; }
-    let pointId=c.pointId, pointName=c.pointName||'';
-    if(name!==c.desc){
-      const known = POINTS.find(p=>p.name===name);
-      if(known){ pointId=known.id; pointName=''; }
-      else { const ex=store.cars.find(x=>x.pointName===name); if(ex){ pointId=ex.pointId; pointName=ex.pointName; } else { pointId='X'+Date.now().toString(36).toUpperCase(); pointName=name; } }
-    }
-    const d = store.drivers.find(x=>x.id===drv) || {};
-    const bf = document.getElementById('aeBookFrom'), bu = document.getElementById('aeBookUntil'), ac = document.getElementById('aeCancel');
-    const bookFrom = bf && bf.value ? fmtTime(bf.value) : '';
-    const bookUntil = bu && bu.value ? fmtTime(bu.value) : '';
-    const cancelBy = ac && ac.value ? fmtTime(ac.value) : '';
-    store.cars = store.cars.map(x=>x.id===cid?{...x, desc:name, pointId, pointName, seats, maxSeats:Math.max(1,Math.min(maxS,seats)), bookFrom, bookUntil, cancelAllowed:c.cancelAllowed!==false, departAt:fmtTime(time), confirmBy:fmtTime(c.payMode==='now'?time:conf), cancelBy:g('aeCancel')?fmtTime(g('aeCancel')):'', dateISO:date, driverId:drv, driverName:d.name||'', prices:{go:pgo>0?pgo:((c.prices&&c.prices.go)||0),back:pback>0?pback:((c.prices&&c.prices.back)||0),round:pround>0?pround:((c.prices&&c.prices.round)||0)}}:x).map(x=>x.id===cid?{...x,...msFields(x)}:x);
-    if(drv!==(c.driverId||'')) store.bookings = store.bookings.map(b=>b.carId===cid?{...b, driverUid:drv}:b);
-    pageAdminCar(cid); toast('اتحفظ التعديل');
-  };
+  wireCarEdit(cid);
   const inp = document.getElementById('acSearch');
   inp.oninput = ()=>{ acQ = inp.value; const pos = inp.selectionStart; pageAdminCar(cid); const n=document.getElementById('acSearch'); n.focus(); n.setSelectionRange(pos,pos); };
   app.querySelectorAll('[data-ctm]').forEach(b=>b.onclick=()=>{ store.cars = store.cars.map(x=>x.id===cid?{...x, tripMode:b.dataset.ctm}:x); pageAdminCar(cid); toast('اتحفظ نوع الرحلة'); });
@@ -2009,7 +2108,7 @@ function updateNav(){
     ((AUTH_ON && isAdminUser()) ? '' : `<a href="#/bookings" class="${seg==='bookings'||seg==='msg'||seg==='pay'||seg==='done'?'on':''}">${I.ticket}<span>حجوزاتي</span></a>`) +
     `<a href="#/settings" class="${seg==='settings'?'on':''}">${I.user}<span>ملفي</span></a>` +
     (myDrv ? `<a href="#/driver/${myDrv.id}" class="${seg==='driver'?'on':''}">${I.steer}<span>لوحة التحكم</span></a>`
-           : (showAdmin && AUTH_ON ? `<a href="#/admin" class="${['admin','acar','newcar','reqs','accounts','newacct','acct','drivers','pays','cars'].includes(seg)?'on':''}">${I.gear}<span>لوحة التحكم</span></a>` : ''));
+           : (showAdmin && AUTH_ON ? `<a href="#/admin" class="${['admin','acar','newcar','reqs','accounts','newacct','acct','drivers','pays','cars'].includes(seg)?'on':''}">${I.gear}${(()=>{const n=admNew().total; return n?'<span class="nb nbn">'+n+'</span>':'';})()}<span>لوحة التحكم</span></a>` : ''));
   nav.style.display = (seg==='login'||seg==='register'||window.__fullv) ? 'none' : '';
   document.body.classList.toggle('nonav', nav.style.display==='none');
   document.body.classList.toggle('hascta', !!document.querySelector('.cta-bar'));
@@ -2137,7 +2236,7 @@ route();
 </script>
 <script>
 (function(){
-  var B='77be7cf5';
+  var B='4a13e2ee';
   if(/[?&]b=/.test(location.search)) return;
   try{ if(sessionStorage.getItem('arb_b')===B) return; }catch(e){}
   setTimeout(function(){

@@ -620,8 +620,8 @@ function pagePoints(){
           ${c.payMode==='now'?'':`<div class="cc2-confirm">${I.clock} تأكيد الحجز قبل ${esc(c.confirmBy||'')}</div>`}
           ${closed?`<div class="cc2-fullmsg">${full?'العربية كاملة — مفيش كراسي':'الحجز اتقفل'}</div>`
             : (c.payMode==='now'
-              ? `<div class="cc2-actions"><button class="btn" onclick="event.stopPropagation();location.hash='#/form/${c.pointId}/${c.id}'">اشتري كرسي — ادفع دلوقتي</button></div>`
-              : `<div class="cc2-actions"><button class="btn ghost" onclick="event.stopPropagation();location.hash='#/form/${c.pointId}/${c.id}'">احجز كرسي</button><button class="btn" onclick="event.stopPropagation();location.hash='#/form/${c.pointId}/${c.id}/now'">اشتري كرسي</button></div>`)}
+              ? `<div class="cc2-actions"><button class="btn" onclick="event.stopPropagation();location.hash='#/form/${c.pointId}/${c.id}'">احجز وادفع مكانك</button></div>`
+              : `<div class="cc2-actions"><button class="btn ghost" onclick="event.stopPropagation();location.hash='#/form/${c.pointId}/${c.id}'">احجز مكانك</button><button class="btn" onclick="event.stopPropagation();location.hash='#/form/${c.pointId}/${c.id}/now'">احجز وادفع مكانك</button></div>`)}
         </div>
       </div>`;
     }).join('')}</div>`}
@@ -680,7 +680,7 @@ function pageCar(cid){
       <div class="kv"><span class="k">\u0627\u0644\u0643\u0631\u0627\u0633\u064a</span><span class="v">${full?'\u062e\u0644\u0635\u062a \u2014 \u0643\u0627\u0645\u0644 \u0627\u0644\u0639\u062f\u062f':left+' \u0641\u0627\u0636\u0644\u0629 \u0645\u0646 '+c.seats}</span></div>
     </div>
     <div class="cta-bar"><div class="cta-inner">
-      <button class="btn" ${full?'disabled aria-disabled="true"':`onclick="location.hash='#/form/${c.pointId}/${c.id}'"`}>${full?'العربية كاملة':'\u0627\u062d\u062c\u0632 \u0643\u0631\u0633\u064a'}</button>
+      <button class="btn" ${full?'disabled aria-disabled="true"':`onclick="location.hash='#/form/${c.pointId}/${c.id}'"`}>${full?'العربية كاملة':'احجز مكانك'}</button>
     </div></div>`;
   wireCopy();
   const mb = document.getElementById('carMenuBtn'), ml = document.getElementById('carMenuList');

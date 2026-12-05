@@ -380,6 +380,14 @@ nav a{position:relative}
 .tm-box{background:#f6f8fc;border-radius:14px;padding:12px 12px 10px;margin-top:12px}
 .tm-h{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:800;color:var(--ink);margin-bottom:8px}
 .tm-h svg{width:15px;height:15px;color:var(--brand)}
+.dv-toggle{display:flex;align-items:center;gap:10px;width:100%;margin-top:18px;padding:8px 0;border:0;background:none;color:#fff;font:inherit;cursor:pointer;text-align:right;position:relative}
+.dv-tg-tx{flex:1;min-width:0}
+.dv-tg-tx b{display:block;font-size:13.5px;font-weight:800;color:#fff}
+.dv-tg-tx span{display:block;font-size:11.5px;font-weight:700;color:#b9c6e4;margin-top:2px}
+.dv-sw{width:48px;height:28px;border-radius:99px;background:rgba(255,255,255,.16);position:relative;flex:none;transition:background .18s}
+.dv-sw i{position:absolute;top:3px;right:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .18s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.dv-toggle.on .dv-sw{background:#f59e0b}
+.dv-toggle.on .dv-sw i{transform:translateX(-20px)}
 </style>
 </head>
 <body>
@@ -1647,8 +1655,11 @@ function pageDriver(id){
         ${car.departAt?`<span>${I.clock} ${esc(car.departAt)}${carDate(car)?' · '+esc(carDate(car)):''}</span>`:''}
         <span>${I.user} ${riders.length} من ${car.seats}</span>
       </div>
-      <button class="dv-share ${on?'on':''}" data-live="${car.id}">${on?'وقف مشاركة الموقع':'شارك موقعك مع الركاب'}</button>
-      <div class="dv-note">${on?'الركاب المحجوزين شايفين مكانك دلوقتي — سيب الصفحة مفتوحة.':'الركاب المحجوزين بس هما اللي هيشوفوا مكانك.'}</div>`:`<div class="dv-note">اتواصل مع الإدارة عشان تضيف عربية.</div>`}
+      <button class="dv-toggle ${on?'on':''}" data-live="${car.id}" role="switch" aria-checked="${on?'true':'false'}">
+        <span class="dv-tg-tx"><b>مشاركة الموقع مع الركاب</b><span>${on?'شغالة — الركاب شايفين مكانك دلوقتي':'مقفولة — الركاب مش شايفين مكانك'}</span></span>
+        <span class="dv-sw"><i></i></span>
+      </button>
+      ${on?'<div class="dv-note">سيب الصفحة مفتوحة عشان المشاركة تفضل شغالة.</div>':''}`:`<div class="dv-note">اتواصل مع الإدارة عشان تضيف عربية.</div>`}
     </div>
     <div class="dv-sec">
       <div class="dv-shead"><h3>الركاب (${riders.length})</h3><input id="dvQ" class="dv-q" placeholder="ابحث بالاسم أو الرقم" hidden><button class="dv-sbtn" id="dvSearchBtn" aria-label="بحث"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button></div>

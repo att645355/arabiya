@@ -437,6 +437,11 @@ nav a{position:relative}
 .bk-p1 svg{width:18px;height:18px;color:var(--brand)}
 .bk-p2{font-size:12.5px;font-weight:700;color:var(--muted);margin-top:5px}
 .bk-p3{font-size:12px;font-weight:800;color:#b45309;margin-top:4px}
+.seat-step{display:flex;align-items:center;gap:4px}
+.ss-btn{width:40px;height:40px;border:0;background:transparent;color:#1d4ed8;font-size:26px;font-weight:700;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;font-family:inherit;padding:0;-webkit-tap-highlight-color:transparent}
+.ss-btn:disabled{color:#c8cfdd;cursor:default}
+.ss-num{min-width:44px;text-align:center;font-size:22px;font-weight:800;color:var(--ink)}
+.ss-hint{font-size:11.5px;font-weight:700;color:#9aa3b5;margin-top:2px}
 </style>
 </head>
 <body>
@@ -517,7 +522,7 @@ let fdb = null;
 const cp = v => JSON.parse(JSON.stringify(v));
 const lsGet = (k,d) => { try{ return JSON.parse(localStorage.getItem('arabiya_'+k) || d) }catch(e){ return JSON.parse(d) } };
 const fsErr = e => { console.warn('firestore', e && e.code, e && e.message); try{ toast('مشكلة في الاتصال. جرّب تاني.'); }catch(x){} };
-const seatPart = b => { const car = b ? (MEM.cars||[]).find(x=>x.id===b.carId) : null; const unpaid = !!(car && car.payMode==='now' && b.status==='draft'); const act = !!b && b.status!=='cancelled' && b.status!=='rejected' && !unpaid; return {booked: act?1:0, paid: (b && b.status==='confirmed')?1:0}; };
+const seatPart = b => { const car = b ? (MEM.cars||[]).find(x=>x.id===b.carId) : null; const unpaid = !!(car && car.payMode==='now' && b.status==='draft'); const act = !!b && b.status!=='cancelled' && b.status!=='rejected' && !unpaid; const n = Math.max(1, Number(b && b.seats) || 1); return {booked: act?n:0, paid: (b && b.status==='confirmed')?n:0}; };
 function listAccess(name){ return AUTH_ON ? cp(MEM[name]) : lsGet(name,'[]'); }
 function listSave(name, next){
   if(!AUTH_ON){ localStorage.setItem('arabiya_'+name, JSON.stringify(next)); return; }
@@ -580,6 +585,7 @@ function buildMsg(b){
     '*رقم الموبايل* : ' + b.phone + '\n' +
     '*هتركب منين* : ' + p.name + '\n' +
     '*ذهاب /ولا ذهاب وعوده / ولا عوده* : ' + b.typeName + '\n' +
+    (b.seats>1 ? '*عدد الكراسي* : ' + b.seats + '\n' : '') +
     '*الشعبه والمستوي* : ' + b.branch + '\n' +
     '*هتبدأ الساعه كام* : ' + b.startText + '\n' +
     '*هتخلص الساعه كام* : ' + b.endText;
@@ -775,6 +781,8 @@ function pageForm(pid, cid, intent){
   const iso = today.getFullYear() + '-' + String(today.getMonth()+1).padStart(2,'0') + '-' + String(today.getDate()).padStart(2,'0');
   const carWhen = [carDate(c), c.departAt||c.confirmBy].filter(Boolean).join(' · ');
   const routeFor = tid => tid==='go' ? p.name + ' ← شبين الكوم' : tid==='back' ? 'شبين الكوم ← ' + p.name : p.name + ' ⇄ شبين الكوم';
+  const maxSeat = Math.max(1, Math.min(Number(c.maxSeats)||2, seatsLeft(c)));
+  let seatN = 1;
   window.__fullv = 1;
   app.innerHTML = `
     <button class="back" onclick="location.hash='#/'">${I.chev} كل النقط</button>
@@ -789,6 +797,15 @@ function pageForm(pid, cid, intent){
       <div class="bk-types" id="typeChips">
         ${Object.entries(TYPES).filter(([id])=>tripsOf(c).includes(id)).map(([id,t])=>`<button class="bk-type ${id===curType?'on':''}" data-type="${id}"><span class="t">${t.name}</span><span class="p">${carPrice(c,id)} ج</span></button>`).join('')}
       </div>
+    </div>
+    <div class="bk-sec">
+      <div class="bk-lbl">عدد الكراسي</div>
+      <div class="seat-step">
+        <button class="ss-btn" id="ssMinus" type="button" aria-label="كرسي أقل">−</button>
+        <div class="ss-num" id="ssNum">1</div>
+        <button class="ss-btn" id="ssPlus" type="button" aria-label="كرسي أكتر">+</button>
+      </div>
+      <div class="ss-hint">${maxSeat>1?`لحد ${maxSeat} كراسي في الحجز`:'كرسي واحد فاضل'}</div>
     </div>
     <div class="bk-sec">
       <div class="bk-lbl">بياناتك</div>
@@ -814,7 +831,7 @@ function pageForm(pid, cid, intent){
     const all = store.bookings;
     all.push({
       id, pointId: pid, carId: c.id, confirmBy: c.confirmBy,
-      type: curType, typeName: t.name, price: carPrice(c,curType),
+      type: curType, typeName: t.name, price: carPrice(c,curType)*seatN, unitPrice: carPrice(c,curType), seats: seatN,
       dateISO, dateText: fmtDate(dateISO),
       name, phone, branch, ownerUid: (authUser?authUser.uid:''), driverUid: (c.driverId||''),
       startText: c.departAt || c.confirmBy || '', endText: '',
@@ -823,11 +840,22 @@ function pageForm(pid, cid, intent){
     store.bookings = all;
     location.hash = ((intent==='now' || (c.payMode || store.settings.payMode)==='now') ? '#/pay/' : '#/bookings/') + id;
   };
+  const paintSeat = ()=>{
+    const n=document.getElementById('ssNum'), mn=document.getElementById('ssMinus'), pl=document.getElementById('ssPlus'), np=document.getElementById('nextPrice');
+    if(n) n.textContent = seatN;
+    if(mn) mn.disabled = seatN<=1;
+    if(pl) pl.disabled = seatN>=maxSeat;
+    if(np) np.textContent = (seatN>1 ? seatN+' كراسي · ' : '') + (carPrice(c,curType)*seatN) + ' ج';
+  };
+  const mn=document.getElementById('ssMinus'), pl=document.getElementById('ssPlus');
+  if(mn) mn.onclick = ()=>{ if(seatN>1){ seatN--; paintSeat(); } };
+  if(pl) pl.onclick = ()=>{ if(seatN<maxSeat){ seatN++; paintSeat(); } };
+  paintSeat();
   app.querySelectorAll('#typeChips [data-type]').forEach(ch=>{
     ch.onclick = ()=>{
       curType = ch.dataset.type;
       app.querySelectorAll('#typeChips [data-type]').forEach(x=>x.classList.toggle('on', x===ch));
-      const np=document.getElementById('nextPrice'); if(np) np.textContent = carPrice(c,curType)+' ج';
+      paintSeat();
     };
   });
 }
@@ -878,7 +906,7 @@ function pagePay(id){
     <h2 class="title">الدفع</h2>
     <div class="bk-plain">
       <div class="pay-amt">${b.price} <small>جنيه</small></div>
-      <div class="bk-p2">${esc((store.cars.find(x=>x.id===b.carId)||{}).desc||'')}${b.dateText?' · '+esc(b.dateText):''}${b.startText?' · '+esc(b.startText):''}</div>
+      <div class="bk-p2">${esc((store.cars.find(x=>x.id===b.carId)||{}).desc||'')}${b.dateText?' · '+esc(b.dateText):''}${b.startText?' · '+esc(b.startText):''}${b.seats>1?' · '+b.seats+' كراسي':''}</div>
     </div>
     <div class="card">
       <div class="ewl"><img src="assets/wallets/vf.png" width="56" height="56" style="border-radius:13px;object-fit:cover;background:#fff;box-shadow:0 1px 3px #0002" alt="فودافون كاش"><b>فودافون كاش</b></div>
@@ -1514,9 +1542,11 @@ function pageAdminCar(cid){
       <label for="aeDriver">السواق</label>
       <select id="aeDriver"><option value="">بدون سواق دلوقتي</option>${store.drivers.map(d=>`<option value="${esc(d.id)}" ${d.id===c.driverId?'selected':''}>${esc(d.name)} — ${esc(d.phone)}${d.verified===false?'':' · موثّق'}</option>`).join('')}</select>
       <div class="two-col"><div><label for="aeSeats">عدد الكراسي</label><input id="aeSeats" type="tel" inputmode="numeric" value="${c.seats||''}"></div>
-      <div ${tripsOf(c).includes('go')?'':'style="display:none"'}><label for="aeGo">سعر الذهاب</label><input id="aeGo" type="tel" inputmode="numeric" value="${(c.prices&&c.prices.go)||''}"></div></div>
-      <div class="two-col"><div ${tripsOf(c).includes('back')?'':'style="display:none"'}><label for="aeBack">سعر العودة</label><input id="aeBack" type="tel" inputmode="numeric" value="${(c.prices&&c.prices.back)||''}"></div>
-      <div ${tripsOf(c).includes('round')?'':'style="display:none"'}><label for="aeRound">سعر ذهاب وعودة</label><input id="aeRound" type="tel" inputmode="numeric" value="${(c.prices&&c.prices.round)||''}"></div></div>
+      <div><label for="aeMax">أقصى كراسي في الحجز الواحد</label><input id="aeMax" type="tel" inputmode="numeric" value="${c.maxSeats||2}"></div></div>
+      <p class="sub" style="margin:2px 0 8px">الراكب يقدر يحجز لحد العدد ده في مرة واحدة. الافتراضي 2.</p>
+      <div class="two-col"><div ${tripsOf(c).includes('go')?'':'style="display:none"'}><label for="aeGo">سعر الذهاب</label><input id="aeGo" type="tel" inputmode="numeric" value="${(c.prices&&c.prices.go)||''}"></div>
+      <div ${tripsOf(c).includes('back')?'':'style="display:none"'}><label for="aeBack">سعر العودة</label><input id="aeBack" type="tel" inputmode="numeric" value="${(c.prices&&c.prices.back)||''}"></div></div>
+      <div class="two-col"><div ${tripsOf(c).includes('round')?'':'style="display:none"'}><label for="aeRound">سعر ذهاب وعودة</label><input id="aeRound" type="tel" inputmode="numeric" value="${(c.prices&&c.prices.round)||''}"></div><div></div></div>
       <div class="actions"><button class="btn" id="aeSave">${I.check} احفظ التعديل</button></div>
     </div>
     <div class="card">
@@ -1528,7 +1558,7 @@ function pageAdminCar(cid){
     <h3 style="font-size:15px;font-weight:800;margin:6px 0 10px">الركاب (${riders.length})</h3>
     ${riders.length===0?`<div class="empty">${I.user}<br>مفيش حد حاجز لسه.</div>`:''}
     ${riders.map(b=>`<div class="card booking-card"><h4>${avatar(b.phone,b.name,30)}${esc(b.name)}${badgeFor(b.phone,b.name)} — <span style="direction:ltr;display:inline-block">${esc(b.phone)}</span></h4>
-      <div class="bm"><span>${esc(stLabel[b.status]||b.status)}${b.manual?' (يدوي)':''}</span><span>${I.wallet} ${b.price||''} جنيه</span>${b.typeName?`<span>${esc(b.typeName)}</span>`:''}${b.branch?`<span>${I.pin} ${esc(b.branch)}</span>`:''}${b.senderPhone?`<span>حوّل من <b dir="ltr" style="display:inline-block">${esc(b.senderPhone)}</b></span>`:''}${b.ref?`<span>رقم العملية ${esc(b.ref)}</span>`:''}${b.code?`<span>${esc(b.code)}</span>`:''}</div>
+      <div class="bm"><span>${esc(stLabel[b.status]||b.status)}${b.manual?' (يدوي)':''}${b.seats>1?' · '+b.seats+' كراسي':''}</span><span>${I.wallet} ${b.price||''} جنيه</span>${b.typeName?`<span>${esc(b.typeName)}</span>`:''}${b.branch?`<span>${I.pin} ${esc(b.branch)}</span>`:''}${b.senderPhone?`<span>حوّل من <b dir="ltr" style="display:inline-block">${esc(b.senderPhone)}</b></span>`:''}${b.ref?`<span>رقم العملية ${esc(b.ref)}</span>`:''}${b.code?`<span>${esc(b.code)}</span>`:''}</div>
       ${b.shot?`<img src="${b.shot}" alt="" data-zoom style="width:100%;max-height:300px;object-fit:contain;background:#f1f2f6;border-radius:12px;margin-top:8px">`:''}
       <div class="actions">${b.status==='review'?`<button class="btn" data-acok="${b.id}">${I.check} تأكيد الدفع</button><button class="btn ghost" data-acno="${b.id}">رفض</button>`:''}${b.status==='draft'?`<button class="btn ghost" data-acok="${b.id}">اتدفع (تأكيد يدوي)</button>`:''}<button class="btn ghost" data-acdel="${b.id}">شيل من العربية</button></div></div>`).join('')}
   `;
@@ -1538,7 +1568,8 @@ function pageAdminCar(cid){
     const seats=parseInt(g('aeSeats'),10), pgo=parseInt(g('aeGo'),10), pback=parseInt(g('aeBack'),10), pround=parseInt(g('aeRound'),10);
     let ok=true; const mark=(id,bad)=>{ document.getElementById(id).classList.toggle('err',bad); if(bad) ok=false; };
     mark('aeName', name.length<2); mark('aeTime', !time); mark('aeConf', c.payMode!=='now' && !conf); mark('aeDate', !date);
-    mark('aeSeats', !(seats>0) || seats<carStats(c).booked); const et=tripsOf(c); mark('aeGo', et.includes('go') && !(pgo>0)); mark('aeBack', et.includes('back') && !(pback>0)); mark('aeRound', et.includes('round') && !(pround>0));
+    const maxS = parseInt(g('aeMax'),10) || 2;
+    mark('aeSeats', !(seats>0) || seats<carStats(c).booked); mark('aeMax', !(maxS>0) || maxS>seats); const et=tripsOf(c); mark('aeGo', et.includes('go') && !(pgo>0)); mark('aeBack', et.includes('back') && !(pback>0)); mark('aeRound', et.includes('round') && !(pround>0));
     if(!ok){ toast('راجع الخانات الحمرا (الكراسي مينفعش تقل عن الحاجزين)'); return; }
     let pointId=c.pointId, pointName=c.pointName||'';
     if(name!==c.desc){
@@ -1551,7 +1582,7 @@ function pageAdminCar(cid){
     const bookFrom = bf && bf.value ? fmtTime(bf.value) : '';
     const bookUntil = bu && bu.value ? fmtTime(bu.value) : '';
     const cancelBy = ac && ac.value ? fmtTime(ac.value) : '';
-    store.cars = store.cars.map(x=>x.id===cid?{...x, desc:name, pointId, pointName, seats, bookFrom, bookUntil, cancelAllowed:c.cancelAllowed!==false, departAt:fmtTime(time), confirmBy:fmtTime(c.payMode==='now'?time:conf), cancelBy:g('aeCancel')?fmtTime(g('aeCancel')):'', dateISO:date, driverId:drv, driverName:d.name||'', prices:{go:pgo>0?pgo:((c.prices&&c.prices.go)||0),back:pback>0?pback:((c.prices&&c.prices.back)||0),round:pround>0?pround:((c.prices&&c.prices.round)||0)}}:x).map(x=>x.id===cid?{...x,...msFields(x)}:x);
+    store.cars = store.cars.map(x=>x.id===cid?{...x, desc:name, pointId, pointName, seats, maxSeats:Math.max(1,Math.min(maxS,seats)), bookFrom, bookUntil, cancelAllowed:c.cancelAllowed!==false, departAt:fmtTime(time), confirmBy:fmtTime(c.payMode==='now'?time:conf), cancelBy:g('aeCancel')?fmtTime(g('aeCancel')):'', dateISO:date, driverId:drv, driverName:d.name||'', prices:{go:pgo>0?pgo:((c.prices&&c.prices.go)||0),back:pback>0?pback:((c.prices&&c.prices.back)||0),round:pround>0?pround:((c.prices&&c.prices.round)||0)}}:x).map(x=>x.id===cid?{...x,...msFields(x)}:x);
     if(drv!==(c.driverId||'')) store.bookings = store.bookings.map(b=>b.carId===cid?{...b, driverUid:drv}:b);
     pageAdminCar(cid); toast('اتحفظ التعديل');
   };

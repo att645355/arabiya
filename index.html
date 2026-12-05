@@ -98,7 +98,10 @@ input[type=tel]{direction:ltr;text-align:right}
 .chip-row{display:flex;gap:8px;margin:12px 0 4px}
 .chip{flex:1;padding:10px 6px;border-radius:12px;border:1.5px solid var(--line);background:#fff;font:inherit;font-weight:700;font-size:12.5px;cursor:pointer;color:var(--ink)}
 .chip.on{background:var(--brand);color:#fff;border-color:var(--brand)}
-svg.vb{width:14px!important;height:14px!important;flex:none;vertical-align:-2px;margin-inline-start:4px;display:inline-block;filter:drop-shadow(0 1px 1px rgba(0,0,0,.18))}
+svg.vb{width:15px!important;height:15px!important;flex:none;vertical-align:-2px;margin-inline-start:5px;display:inline-block;filter:drop-shadow(0 0 1.5px #fff) drop-shadow(0 1px 1px rgba(0,0,0,.20))}
+.cf-sheet{position:fixed;inset:0;background:rgba(12,18,30,.45);z-index:90;display:flex;align-items:flex-end}
+.cf-in{background:#fff;width:100%;border-radius:22px 22px 0 0;padding:18px 16px 24px;max-height:88vh;overflow:auto;box-shadow:0 -8px 30px rgba(12,18,30,.18)}
+.cf-t{font-size:17px;font-weight:900;color:var(--ink);margin:0 0 10px}
 .dots{background:none;border:none;color:var(--muted);width:36px;height:36px;border-radius:10px;cursor:pointer;display:flex;align-items:center;justify-content:center}
 .dots svg{width:20px;height:20px}
 .pmenu{position:absolute;inset-inline-start:0;top:38px;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px rgba(23,35,59,.16);z-index:40;min-width:150px;overflow:hidden}
@@ -565,11 +568,21 @@ function listSave(name, next){
       if(name==='bookings'){ bump(o,-1); bump(x,1); }
     }
   });
-  prev.forEach(x=>{ if(!nm.has(x[key])){ fdb.collection(COLL[name]).doc(String(x[key])).delete().catch(fsErr); if(name==='bookings') bump(x,-1); } });
+  /* الحذف بقى صريح بس عن طريق delDoc(name,id) — أي حفظ لقايمة مش بيمسح دوكات تانية */
   if(name==='bookings'){
     Object.entries(seatDelta).forEach(([cid,d])=>{ if(d.booked||d.paid){ const F=firebase.firestore.FieldValue; fdb.collection('ar_seats').doc(cid).set({booked:F.increment(d.booked), paid:F.increment(d.paid)},{merge:true}).catch(fsErr); } });
   }
   MEM[name] = next;
+}
+function delDoc(name, id){
+  if(!AUTH_ON){ const k0 = KEYF[name] || 'id'; try{ localStorage.setItem('arabiya_'+name, JSON.stringify(lsGet(name,'[]').filter(x=>String(x[k0])!==String(id)))); }catch(e){} return; }
+  const key = KEYF[name] || 'id';
+  const cur = (MEM[name]||[]).find(x=>String(x[key])===String(id));
+  if(name==='bookings' && cur && cur.carId){
+    const p = seatPart(cur);
+    if(p.booked || p.paid){ const F = firebase.firestore.FieldValue; fdb.collection('ar_seats').doc(String(cur.carId)).set({booked:F.increment(-p.booked), paid:F.increment(-p.paid)},{merge:true}).catch(fsErr); }
+  }
+  fdb.collection(COLL[name]).doc(String(id)).delete().catch(fsErr);
 }
 const store = {
   get bookings(){ return listAccess('bookings') }, set bookings(v){ listSave('bookings', v) },
@@ -740,6 +753,7 @@ function pageCarAdmin(c){
   });
   app.querySelectorAll('[data-acdel]').forEach(btn=>btn.onclick=()=>{
     const id = btn.dataset.acdel; if(!confirm('تشيل الراكب ده من العربية؟')) return;
+    delDoc('bookings', id);
     store.bookings = store.bookings.filter(b=>b.id!==id); route(); toast('اتشال من العربية');
   });
   if(ed) wireCarEdit(c.id);
@@ -962,13 +976,12 @@ function pageForm(pid, cid, intent){
       <input id="fBranch" type="text" value="${esc(me.branch||'')}" placeholder="اكتب المحطة أو المكان اللي هتركب منه" autocomplete="off">
     </div>
     <div class="cta-bar"><div class="cta-inner">
-      <button class="btn bk-cta" id="nextBtn"><span>تأكيد الحجز</span><span class="amt" id="nextPrice">${carPrice(c,curType)} ج</span></button>
+      <button class="btn bk-cta" id="nextBtn"><span>متابعة</span><span class="amt" id="nextPrice">${carPrice(c,curType)} ج</span></button>
     </div></div>
   `;
-  document.getElementById('nextBtn').onclick = ()=>{
+  const placeBooking = (branch)=>{
     if(bookClosed(c)){ toast('الحجز على العربية دي اتقفل'); return; }
     const dateISO = c.dateISO || iso;
-    const branch = document.getElementById('fBranch').value.trim();
     const start = '', end = '';
     const {name, phone} = me;
     const t = TYPES[curType];
@@ -984,6 +997,35 @@ function pageForm(pid, cid, intent){
     });
     store.bookings = all;
     location.hash = ((intent==='now' || (c.payMode || store.settings.payMode)==='now') ? '#/pay/' : '#/bookings/') + id;
+  };
+  document.getElementById('nextBtn').onclick = ()=>{
+    if(bookClosed(c)){ toast('الحجز على العربية دي اتقفل'); return; }
+    const branch = (document.getElementById('fBranch').value || '').trim();
+    const t = TYPES[curType];
+    const total = carPrice(c,curType)*seatN;
+    const sheet = document.createElement('div');
+    sheet.className = 'cf-sheet';
+    sheet.id = 'cfSheet';
+    sheet.innerHTML = `<div class="cf-in">
+      <div class="cf-t">راجع حجزك</div>
+      <div class="bk-rows">
+        <div class="bk-row"><span>العربية</span><b>${esc(c.desc)}</b></div>
+        <div class="bk-row"><span>الوقت</span><b>${esc(carWhen)}</b></div>
+        <div class="bk-row"><span>نوع الرحلة</span><b>${esc(t.name)}</b></div>
+        <div class="bk-row"><span>عدد الكراسي</span><b>${seatN}</b></div>
+        <div class="bk-row"><span>الإجمالي</span><b>${total} ج</b></div>
+        <div class="bk-row"><span>الاسم</span><b>${esc(me.name)}</b></div>
+        <div class="bk-row"><span>الموبايل</span><b dir="ltr">${esc(me.phone)}</b></div>
+        ${branch?`<div class="bk-row"><span>الركوب من</span><b>${esc(branch)}</b></div>`:''}
+      </div>
+      <div class="cta-inner" style="margin-top:14px">
+        <button class="btn bk-cta" id="cfOk"><span>تأكيد</span><span class="amt">${total} ج</span></button>
+        <button class="btn ghost" id="cfNo" style="margin-top:8px">رجوع</button>
+      </div>
+    </div>`;
+    app.appendChild(sheet);
+    document.getElementById('cfNo').onclick = ()=>{ const el=document.getElementById('cfSheet'); if(el) el.remove(); };
+    document.getElementById('cfOk').onclick = ()=>{ const el=document.getElementById('cfSheet'); if(el) el.remove(); placeBooking(branch); };
   };
   const paintSeat = ()=>{
     const n=document.getElementById('ssNum'), mn=document.getElementById('ssMinus'), pl=document.getElementById('ssPlus'), np=document.getElementById('nextPrice');
@@ -1323,7 +1365,7 @@ function pageAdminLogin(){
 function photoOf(phone){ const u = store.users.find(x=>x.phone===phone) || store.drivers.find(x=>x.phone===phone); return u && u.photo ? u.photo : ''; }
 function avatar(phone, name, sz){
   sz = sz||26; const ph = photoOf(phone);
-  const st = `width:${sz}px;height:${sz}px;border-radius:50%;flex:none;vertical-align:middle;margin-inline-end:6px;display:inline-flex;align-items:center;justify-content:center;overflow:hidden;background:#e4e8f3;color:#1f3f9a;font-weight:800;font-size:${Math.round(sz*0.46)}px`;
+  const st = `width:${sz}px;height:${sz}px;border-radius:50%;flex:none;vertical-align:middle;margin-inline-end:6px;display:inline-flex;align-items:center;justify-content:center;overflow:hidden;background:#e9e5da;color:#17233b;font-weight:800;font-size:${Math.round(sz*0.46)}px`;
   return ph ? `<img src="${ph}" alt="" style="${st};object-fit:cover">` : `<span style="${st}">${esc((name||'').trim().charAt(0))}</span>`;
 }
 function readPhoto(file){
@@ -1495,7 +1537,7 @@ const adHead = (title, sub, dotsId, menuHtml, extra) => `
   </div>`;
 const admGuard = () => { if(AUTH_ON){ if(!authReady){ authWait(); return false; } if(!isAdminUser()){ location.hash='#/'; return false; } } return true; };
 function adMenuRow(ph, u, isD){
-  return `<div class="pmenu" id="pm-u:${esc(ph)}" hidden style="left:0;right:auto">${isD ? `<button data-unmk="${esc(ph)}">إلغاء السواق</button>` : `<button data-mk="${esc(ph)}">تعيينه سواق</button>`}<button data-role="${esc(ph)}">${u.role?'تغيير الدور':'تعيينه في دور تاني'}</button>${u.role?`<button data-unrole="${esc(ph)}">إلغاء الدور</button>`:''}<button data-ver="${esc(ph)}">${u.verified===true?'شيل العلامة الزرقاء':'توثيقه بالعلامة الزرقاء'}</button><button data-deluser="${esc(ph)}">امسح المستخدم</button></div>`;
+  return `<div class="pmenu" id="pm-u:${esc(ph)}" hidden style="left:0;right:auto">${isD ? `<button data-unmk="${esc(ph)}">إلغاء السواق</button>` : `<button data-mk="${esc(ph)}">تعيينه سواق</button>`}<button data-role="${esc(ph)}">${u.role?'تغيير الدور':'تعيينه في دور تاني'}</button>${u.role?`<button data-unrole="${esc(ph)}">إلغاء الدور</button>`:''}<button data-ver="${esc(ph)}">${u.verified===true?'شيل العلامة الخضراء':'توثيقه بالعلامة الخضراء'}</button><button data-deluser="${esc(ph)}">امسح المستخدم</button></div>`;
 }
 function adUserRow(u, drivers){
   const isD = drivers.some(d=>d.phone===u.phone);
@@ -1558,6 +1600,7 @@ function pageReqs(){
     if(!list.length){ toast('مفيش طلبات تتمسح'); return; }
     if(!confirm('هتمسح '+list.length+' طلب حجز نهائي؟ الحجوزات المؤكدة مش هتتأثر.')) return;
     const ids = new Set(list.map(b=>b.id));
+    ids.forEach(id=>delDoc('bookings', id));
     store.bookings = store.bookings.filter(b=>!ids.has(b.id));
     toast('اتمسحت الطلبات'); route();
   };
@@ -1591,7 +1634,7 @@ function pageDrivers(){
     ${list.length===0 ? `<div class="empty">${I.steer}<br>لسه مفيش سواقين.</div>` : `<div class="ad-list">${list.map(d=>{
       const mine = store.cars.filter(c=>c.driverId===d.id);
       return `<div class="kv" style="align-items:center;position:relative;cursor:pointer" data-drv="${esc(d.id)}"><span class="k" style="color:var(--ink)">${avatar(d.phone,d.name,26)}${esc(d.name)}${vbadge(d)} <small style="direction:ltr;display:inline-block;color:var(--muted)">${esc(d.phone)}</small>${mine.length?` <small style="color:var(--muted)">· ${mine.length} عربية</small>`:''}</span><button class="dots" data-dots="d:${esc(d.id)}" aria-label="خيارات">${I.dots}</button>
-        <div class="pmenu" id="pm-d:${esc(d.id)}" hidden style="left:0;right:auto"><button data-dver="${esc(d.id)}">${d.verified===false?'توثيقه بالعلامة الزرقاء':'شيل العلامة الزرقاء'}</button><button data-go="#/driver/${esc(d.id)}">صفحة السواق</button><button data-deldrv="${esc(d.id)}">امسح السواق</button></div></div>`;
+        <div class="pmenu" id="pm-d:${esc(d.id)}" hidden style="left:0;right:auto"><button data-dver="${esc(d.id)}">${d.verified===false?'توثيقه بالعلامة الخضراء':'شيل العلامة الخضراء'}</button><button data-go="#/driver/${esc(d.id)}">صفحة السواق</button><button data-deldrv="${esc(d.id)}">امسح السواق</button></div></div>`;
     }).join('')}</div>`}`;
   wireAdmin();
   const s = document.getElementById('dSearch');
@@ -1710,25 +1753,27 @@ function wireAdmin(){
     store.users = store.users.map(x=>x.phone===ph?Object.assign({},x,{verified:nv}):x);
     const dv = store.drivers.find(x=>x.phone===ph);
     if(dv) store.drivers = store.drivers.map(x=>x.id===dv.id?Object.assign({},x,{verified:nv}):x);
-    route(); toast(nv?'اتحطت العلامة الزرقاء':'اتشالت العلامة الزرقاء');
+    route(); toast(nv?'اتحطت العلامة الخضراء':'اتشالت العلامة الخضراء');
   });
-  app.querySelectorAll('[data-dver]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); const id=b.dataset.dver; store.drivers = store.drivers.map(x=>x.id===id?{...x, verified:(x.verified===false)}:x); const d=store.drivers.find(x=>x.id===id); route(); toast(d&&d.verified!==false?'اتحطت العلامة الزرقاء':'اتشالت العلامة الزرقاء'); });
+  app.querySelectorAll('[data-dver]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); const id=b.dataset.dver; store.drivers = store.drivers.map(x=>x.id===id?{...x, verified:(x.verified===false)}:x); const d=store.drivers.find(x=>x.id===id); route(); toast(d&&d.verified!==false?'اتحطت العلامة الخضراء':'اتشالت العلامة الخضراء'); });
   app.querySelectorAll('[data-mk]').forEach(b=>b.onclick=()=>{
     const u = store.users.find(x=>x.phone===b.dataset.mk); if(!u) return;
     store.drivers = store.drivers.concat([{id:(u.uid||('D'+Date.now().toString(36).toUpperCase())), uid:(u.uid||''), name:u.name, phone:u.phone, photo:(u.photo||''), createdAt:Date.now()}]);
     route(); toast('اتعين سواق');
   });
-  app.querySelectorAll('[data-unmk]').forEach(b=>b.onclick=()=>{ const ph=b.dataset.unmk; const d=store.drivers.find(x=>x.phone===ph); if(d){ store.cars=store.cars.filter(c=>c.driverId!==d.id); store.drivers=store.drivers.filter(x=>x.id!==d.id);} route(); toast('اتشال من السواقين'); });
+  app.querySelectorAll('[data-unmk]').forEach(b=>b.onclick=()=>{ const ph=b.dataset.unmk; const d=store.drivers.find(x=>x.phone===ph); if(!d) return; if(!confirm('تشيل '+(d.name||'السواق')+' من السواقين؟ عربياته هتفضل موجودة على الخط بدون سواق.')) return; delDoc('drivers', d.id); store.cars=store.cars.map(c=>c.driverId===d.id?{...c, driverId:'', driverName:''}:c); store.drivers=store.drivers.filter(x=>x.id!==d.id); route(); toast('اتشال من السواقين، عربياته اتسابت بدون سواق'); });
   app.querySelectorAll('[data-role]').forEach(b=>b.onclick=()=>{ const u=store.users.find(x=>x.phone===b.dataset.role); if(!u) return; const r=(prompt('اكتب الدور (مثلاً: مشرف، محاسب)', u.role||'')||'').trim(); if(!r) return; store.users=store.users.map(x=>x.phone===u.phone?Object.assign({},x,{role:r}):x); route(); toast('اتعيّن الدور'); });
   app.querySelectorAll('[data-unrole]').forEach(b=>b.onclick=()=>{ const u=store.users.find(x=>x.phone===b.dataset.unrole); if(!u) return; store.users=store.users.map(x=>x.phone===u.phone?Object.assign({},x,{role:''}):x); route(); });
   app.querySelectorAll('[data-deluser]').forEach(b=>b.onclick=()=>{
     const ph = b.dataset.deluser, u = store.users.find(x=>x.phone===ph); if(!u) return;
     if(!confirm('تمسح المستخدم ده خالص؟')) return;
+    const _drv = store.drivers.find(d=>d.phone===ph); if(_drv && _drv.id) delDoc('drivers', _drv.id);
+    if(u.uid) delDoc('users', u.uid);
     store.drivers = store.drivers.filter(d=>d.phone!==ph);
     store.users = store.users.filter(x=>x.phone!==ph);
     adminQ=''; location.hash='#/accounts'; route(); toast('اتمسح المستخدم');
   });
-  app.querySelectorAll('[data-deldrv]').forEach(b=>b.onclick=()=>{ const id=b.dataset.deldrv; if(!confirm('تمسح السواق ده من القايمة؟')) return; store.drivers = store.drivers.filter(d=>d.id!==id); store.cars = store.cars.map(c=>c.driverId===id?{...c, driverId:'', driverName:''}:c); route(); toast('اتمسح السواق'); });
+  app.querySelectorAll('[data-deldrv]').forEach(b=>b.onclick=()=>{ const id=b.dataset.deldrv; if(!confirm('تمسح السواق ده من القايمة؟')) return; delDoc('drivers', id); store.drivers = store.drivers.filter(d=>d.id!==id); store.cars = store.cars.map(c=>c.driverId===id?{...c, driverId:'', driverName:''}:c); route(); toast('اتمسح السواق'); });
   app.querySelectorAll('[data-ok],[data-no]').forEach(btn=>btn.onclick=()=>{
     const id = btn.dataset.ok||btn.dataset.no, all = store.bookings, i = all.findIndex(x=>x.id===id); if(i<0) return;
     if(btn.dataset.ok){ all[i].status='confirmed'; all[i].code='SH-'+String(Math.abs([...id].reduce((a,c)=>a*33+c.charCodeAt(0),7))%90000+10000); }
@@ -1848,6 +1893,7 @@ function pageAdminCar(cid){
   });
   app.querySelectorAll('[data-acdel]').forEach(btn=>btn.onclick=()=>{
     if(!confirm('تشيل الراكب ده من العربية؟')) return;
+    delDoc('bookings', btn.dataset.acdel);
     store.bookings = store.bookings.filter(x=>x.id!==btn.dataset.acdel); pageAdminCar(cid); toast('اتشال من العربية');
   });
   app.querySelectorAll('[data-addrider]').forEach(btn=>btn.onclick=()=>{
@@ -2242,7 +2288,7 @@ route();
 </script>
 <script>
 (function(){
-  var B='45a149c0';
+  var B='f012d86f';
   window.__BUILD = B;
   if(/[?&]b=/.test(location.search)) return;
   try{ if(sessionStorage.getItem('arb_b')===B) return; }catch(e){}

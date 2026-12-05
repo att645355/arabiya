@@ -396,6 +396,12 @@ nav a{position:relative}
 .pay-cta .pc-tx small{display:block;font-size:11.5px;font-weight:700;color:rgba(255,255,255,.8);margin-top:2px}
 .booking-card .actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .booking-card .actions .linkbtn{flex:0 0 auto;margin:0}
+.waitb{display:flex;align-items:center;gap:10px;background:#fff8ea;border-radius:15px;padding:12px 14px;margin-bottom:12px;cursor:pointer}
+.waitb .wb-ic{width:34px;height:34px;border-radius:11px;background:#fde8bf;color:#a15c00;display:grid;place-items:center;flex:none}
+.waitb .wb-ic svg{width:17px;height:17px}
+.waitb .wb-tx{flex:1;min-width:0}
+.waitb .wb-tx b{display:block;font-size:13px;font-weight:800;color:#5b3b00}
+.waitb .wb-tx span{display:block;font-size:11.5px;font-weight:700;color:#8a6a2a;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 </style>
 </head>
 <body>
@@ -1174,7 +1180,7 @@ function tripPhase(b){
   if(b.status!=='confirmed') return '';
   const t = carTimeMs(b); if(t===null) return '';
   const now = Date.now();
-  if(now>=t-15*60000 && now<t) return 'soon';
+  if(now>=t-30*60000 && now<t) return 'soon';
   if(now>=t) return 'past';
   return '';
 }
@@ -1184,6 +1190,18 @@ function driverRating(driverId){
   return rs.length ? {avg: rs.reduce((a,x)=>a+x,0)/rs.length, n: rs.length} : null;
 }
 function ratingText(r){ return r ? `${I.star} ${r.avg.toFixed(1)} (${r.n})` : ''; }
+function waitBanner(){
+  document.querySelectorAll('.waitb').forEach(e=>e.remove());
+  if(location.hash.replace(/^#\/?/,'').split('/')[0]!=='bookings') return;
+  const waiting = store.bookings.filter(b=>b.status==='review');
+  if(!waiting.length) return;
+  const b = waiting[0], c = store.cars.find(x=>x.id===b.carId), p = findPoint(b.pointId);
+  const el = document.createElement('div');
+  el.className = 'waitb';
+  el.innerHTML = `<span class="wb-ic">${I.clock}</span><span class="wb-tx"><b>${waiting.length>1?waiting.length+' حجوزات مستنية التأكيد':'حجزك مستني تأكيد الإدارة'}</b><span>${esc(c?c.desc:'')}${p?' من '+esc(p.name):''}${b.price?' · '+b.price+' جنيه':''}</span></span>`;
+  el.onclick = ()=>{ location.hash='#/pay/'+b.id; };
+  app.insertBefore(el, app.firstChild);
+}
 function addReminder(){
   document.querySelectorAll('.remind').forEach(e=>e.remove());
   if(location.hash.replace(/^#\/?/,'').split('/')[0]!=='bookings') return;
@@ -1193,11 +1211,11 @@ function addReminder(){
   const mins = Math.max(1, Math.round((carTimeMs(b)-Date.now())/60000));
   const el = document.createElement('div');
   el.className = 'remind';
-  el.innerHTML = `${I.bell}<div><b>العربية قربت</b><br>${esc(c.desc)} من ${p?p.name:''} بعد ${mins} دقيقة تقريبا. خليك جاهز.</div>`;
+  el.innerHTML = `${I.bell}<div><b>${esc(c.desc)} بعد ${mins} دقيقة</b><br>القيام ${esc(b.startText||c.departAt||'')} من ${p?esc(p.name):''}${b.branch?' — '+esc(b.branch):''}. خليك جاهز.</div>`;
   el.onclick = ()=>{ location.hash='#/bookings'; };
   app.insertBefore(el, app.firstChild);
 }
-setInterval(()=>{ if(!document.activeElement || document.activeElement.tagName!=='INPUT') addReminder(); }, 30000);
+setInterval(()=>{ if(!document.activeElement || document.activeElement.tagName!=='INPUT'){ addReminder(); waitBanner(); } }, 30000);
 
 function pageBookings(){
   const all = store.bookings.filter(b=>b.status!=='cancelled').slice().reverse();
@@ -1763,6 +1781,7 @@ function route(){
   document.body.classList.toggle('fullv', !!window.__fullv);
   document.body.classList.toggle('authv', seg[0]==='login' || seg[0]==='register' || needsProfile());
   addReminder();
+  waitBanner();
   updateNav();
   { const fb = document.getElementById('footbar'); if(fb) fb.classList.toggle('on', seg[0]==='settings'); }
   window.scrollTo(0,0);

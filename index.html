@@ -831,14 +831,12 @@ function pagePay(id){
       <ol class="steps">
         <li><span class="n">1</span> افتح فودافون كاش من تليفونك أو اطلب *9#</li>
         <li><span class="n">2</span> حوّل ${b.price} جنيه على الرقم اللي فوق</li>
-        <li><span class="n">3</span> اكتب رقم عملية التحويل وارفع صورة التحويل، والإدارة تراجعها وتأكد حجزك</li>
+        <li><span class="n">3</span> صوّر شاشة التحويل وارفعها هنا، والإدارة تراجعها وتأكد حجزك</li>
       </ol>
       <label>سكرين شوت التحويل</label>
       ${upSq('fShot','',true)}
       <label for="fSender">رقم فودافون كاش اللي حولت منه</label>
       <input id="fSender" type="tel" inputmode="numeric" placeholder="01XXXXXXXXX" maxlength="11">
-      <label for="fRef">رقم عملية التحويل (مطلوب)</label>
-      <input id="fRef" type="tel" inputmode="numeric" placeholder="مثال: 241204XXXX">
     </div>
     ${b.status==='rejected' ? '<div class="note" style="border-color:#e0a0a0">الإدارة رفضت التحويل السابق. ارفع سكرين شوت واضح للتحويل.</div>' : ''}
     <div class="note">الحجز مش بيتأكد لوحده — الإدارة بتراجع التحويل وتأكده${b.confirmBy?`، وآخر معاد للتأكيد ${esc(b.confirmBy)}`:''}.</div>
@@ -870,13 +868,11 @@ function pagePay(id){
     if(!shotData){ const f=document.getElementById('fShot'); f.closest('.upsq').classList.add('err'); toast('ارفع سكرين شوت التحويل الأول'); return; }
     const snd = document.getElementById('fSender').value.replace(/\D/g,'');
     if(!/^01\d{9}$/.test(snd)){ const f=document.getElementById('fSender'); f.classList.add('err'); f.focus(); toast('اكتب رقم فودافون كاش اللي حولت منه (١١ رقم)'); return; }
-    const refv = document.getElementById('fRef').value.replace(/\D/g,'');
-    if(refv.length<6){ const f=document.getElementById('fRef'); f.classList.add('err'); f.focus(); toast('اكتب رقم عملية التحويل'); return; }
     const all = store.bookings;
     const i = all.findIndex(x=>x.id===id);
     all[i].senderPhone = snd;
     { const cc = store.cars.find(x=>x.id===all[i].carId); if(cc && cc.payMode==='now' && all[i].status==='draft' && seatsLeft(cc)<=0){ toast('العربية اتملت، مفيش كراسي فاضلة'); return; } }
-    all[i].status = 'review'; all[i].ref = refv; all[i].shot = shotData; all[i].updatedAt = Date.now();
+    all[i].status = 'review'; all[i].ref = ''; all[i].shot = shotData; all[i].updatedAt = Date.now();
     try{ store.bookings = all; }catch(e){ toast('الصورة كبيرة، جرّب صورة تانية'); return; }
     location.hash = '#/done/' + id;
   };
@@ -914,7 +910,6 @@ function pageDone(id){
       <div class="kv"><span class="k">البداية</span><span class="v">${b.startText}</span></div>
       ${b.endText ? `<div class="kv"><span class="k">الخلاص</span><span class="v">${b.endText}</span></div>` : ''}
       <div class="kv"><span class="k">المدفوع</span><span class="v">${b.price} جنيه — فودافون كاش</span></div>
-      <div class="kv"><span class="k">رقم العملية</span><span class="v" style="direction:ltr">${esc(b.ref)}</span></div>
     </div>
     <div class="note">خليك في الموقف قبل الميعاد بـ 10 دقايق.</div>
     <div class="cta-bar"><div class="cta-inner">

@@ -167,6 +167,7 @@ input[type=tel]{direction:ltr;text-align:right}
   background:var(--brand);color:#fff;display:flex;align-items:center;justify-content:center;
   box-shadow:0 10px 24px rgba(29,78,216,.3);
 }
+.done-ic.plain{background:none;box-shadow:none;color:#f59e0b}
 .done-ic svg{width:38px;height:38px}
 .code{
   direction:ltr;display:inline-block;font-size:22px;font-weight:800;letter-spacing:3px;
@@ -839,7 +840,7 @@ function pagePay(id){
       <input id="fSender" type="tel" inputmode="numeric" placeholder="01XXXXXXXXX" maxlength="11">
     </div>
     ${b.status==='rejected' ? '<div class="note" style="border-color:#e0a0a0">الإدارة رفضت التحويل السابق. ارفع سكرين شوت واضح للتحويل.</div>' : ''}
-    <div class="note">الحجز مش بيتأكد لوحده — الإدارة بتراجع التحويل وتأكده${b.confirmBy?`، وآخر معاد للتأكيد ${esc(b.confirmBy)}`:''}.</div>
+    <div class="note">الحجز مش بيتأكد لوحده — الإدارة بتراجع الدفع وتأكده${b.confirmBy?`، وآخر معاد للتأكيد ${esc(b.confirmBy)}`:''}.</div>
     <div class="cta-bar"><div class="cta-inner">
       <button class="btn" id="confirmBtn">${I.check} أكّد الحجز</button>
     </div></div>
@@ -885,9 +886,9 @@ function pageDone(id){
   if(b.status==='review'){
     app.innerHTML = `
       <div class="done-hero">
-        <div class="done-ic">${I.clock}</div>
-        <h2 class="title">استلمنا التحويل يا ${esc(b.name)}</h2>
-        <p class="sub" style="margin-bottom:0">الإدارة بتراجع سكرين شوت التحويل. أول ما يتأكد هيظهر حجزك «مؤكد» وياخد كود الركوب.</p>
+        <div class="done-ic plain">${I.clock}</div>
+        <h2 class="title">استلمنا حجزك يا ${esc(b.name)}</h2>
+        <p class="sub" style="margin-bottom:0">حجزك محفوظ ومستني تأكيد الإدارة. أول ما يتأكد هيظهر «مؤكد» وياخد كود الركوب.</p>
         <span class="badge" style="margin-top:12px">${I.clock} قيد المراجعة</span>
       </div>
       <div class="cta-bar"><div class="cta-inner">

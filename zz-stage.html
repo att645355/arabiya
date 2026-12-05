@@ -1530,7 +1530,7 @@ function updateNav(){
     `<a href="#/settings" class="${seg==='settings'?'on':''}">${I.user}<span>ملفي</span></a>` +
     (showAdmin ? `<a href="#/admin" class="${seg==='admin'||seg==='driver'?'on':''}">${I.gear}<span>لوحة التحكم</span>${pendingReqs().length?`<i class="nbadge">${pendingReqs().length}</i>`:''}</a>`
      : myDrv ? `<a href="#/driver/${myDrv.id}" class="${seg==='driver'?'on':''}">${I.steer}<span>لوحة التحكم</span></a>` : '');
-  nav.style.display = (seg==='login'||seg==='register'||seg==='form') ? 'none' : '';
+  nav.style.display = (seg==='login'||seg==='register'||window.__fullv) ? 'none' : '';
   document.body.classList.toggle('hascta', !!document.querySelector('.cta-bar'));
 }
 

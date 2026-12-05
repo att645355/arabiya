@@ -98,7 +98,10 @@ input[type=tel]{direction:ltr;text-align:right}
 .chip-row{display:flex;gap:8px;margin:12px 0 4px}
 .chip{flex:1;padding:10px 6px;border-radius:12px;border:1.5px solid var(--line);background:#fff;font:inherit;font-weight:700;font-size:12.5px;cursor:pointer;color:var(--ink)}
 .chip.on{background:var(--brand);color:#fff;border-color:var(--brand)}
-svg.vb{width:14px!important;height:14px!important;flex:none;vertical-align:-2px;margin-inline-start:4px;display:inline-block;filter:drop-shadow(0 1px 1px rgba(0,0,0,.18))}
+svg.vb{width:15px!important;height:15px!important;flex:none;vertical-align:-2px;margin-inline-start:5px;display:inline-block;filter:drop-shadow(0 0 1.5px #fff) drop-shadow(0 1px 1px rgba(0,0,0,.20))}
+.cf-sheet{position:fixed;inset:0;background:rgba(12,18,30,.45);z-index:90;display:flex;align-items:flex-end}
+.cf-in{background:#fff;width:100%;border-radius:22px 22px 0 0;padding:18px 16px 24px;max-height:88vh;overflow:auto;box-shadow:0 -8px 30px rgba(12,18,30,.18)}
+.cf-t{font-size:17px;font-weight:900;color:var(--ink);margin:0 0 10px}
 .dots{background:none;border:none;color:var(--muted);width:36px;height:36px;border-radius:10px;cursor:pointer;display:flex;align-items:center;justify-content:center}
 .dots svg{width:20px;height:20px}
 .pmenu{position:absolute;inset-inline-start:0;top:38px;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px rgba(23,35,59,.16);z-index:40;min-width:150px;overflow:hidden}
@@ -973,13 +976,12 @@ function pageForm(pid, cid, intent){
       <input id="fBranch" type="text" value="${esc(me.branch||'')}" placeholder="اكتب المحطة أو المكان اللي هتركب منه" autocomplete="off">
     </div>
     <div class="cta-bar"><div class="cta-inner">
-      <button class="btn bk-cta" id="nextBtn"><span>تأكيد الحجز</span><span class="amt" id="nextPrice">${carPrice(c,curType)} ج</span></button>
+      <button class="btn bk-cta" id="nextBtn"><span>متابعة</span><span class="amt" id="nextPrice">${carPrice(c,curType)} ج</span></button>
     </div></div>
   `;
-  document.getElementById('nextBtn').onclick = ()=>{
+  const placeBooking = (branch)=>{
     if(bookClosed(c)){ toast('الحجز على العربية دي اتقفل'); return; }
     const dateISO = c.dateISO || iso;
-    const branch = document.getElementById('fBranch').value.trim();
     const start = '', end = '';
     const {name, phone} = me;
     const t = TYPES[curType];
@@ -995,6 +997,35 @@ function pageForm(pid, cid, intent){
     });
     store.bookings = all;
     location.hash = ((intent==='now' || (c.payMode || store.settings.payMode)==='now') ? '#/pay/' : '#/bookings/') + id;
+  };
+  document.getElementById('nextBtn').onclick = ()=>{
+    if(bookClosed(c)){ toast('الحجز على العربية دي اتقفل'); return; }
+    const branch = (document.getElementById('fBranch').value || '').trim();
+    const t = TYPES[curType];
+    const total = carPrice(c,curType)*seatN;
+    const sheet = document.createElement('div');
+    sheet.className = 'cf-sheet';
+    sheet.id = 'cfSheet';
+    sheet.innerHTML = `<div class="cf-in">
+      <div class="cf-t">راجع حجزك</div>
+      <div class="bk-rows">
+        <div class="bk-row"><span>العربية</span><b>${esc(c.desc)}</b></div>
+        <div class="bk-row"><span>الوقت</span><b>${esc(carWhen)}</b></div>
+        <div class="bk-row"><span>نوع الرحلة</span><b>${esc(t.name)}</b></div>
+        <div class="bk-row"><span>عدد الكراسي</span><b>${seatN}</b></div>
+        <div class="bk-row"><span>الإجمالي</span><b>${total} ج</b></div>
+        <div class="bk-row"><span>الاسم</span><b>${esc(me.name)}</b></div>
+        <div class="bk-row"><span>الموبايل</span><b dir="ltr">${esc(me.phone)}</b></div>
+        ${branch?`<div class="bk-row"><span>الركوب من</span><b>${esc(branch)}</b></div>`:''}
+      </div>
+      <div class="cta-inner" style="margin-top:14px">
+        <button class="btn bk-cta" id="cfOk"><span>تأكيد</span><span class="amt">${total} ج</span></button>
+        <button class="btn ghost" id="cfNo" style="margin-top:8px">رجوع</button>
+      </div>
+    </div>`;
+    app.appendChild(sheet);
+    document.getElementById('cfNo').onclick = ()=>{ const el=document.getElementById('cfSheet'); if(el) el.remove(); };
+    document.getElementById('cfOk').onclick = ()=>{ const el=document.getElementById('cfSheet'); if(el) el.remove(); placeBooking(branch); };
   };
   const paintSeat = ()=>{
     const n=document.getElementById('ssNum'), mn=document.getElementById('ssMinus'), pl=document.getElementById('ssPlus'), np=document.getElementById('nextPrice');
@@ -1334,7 +1365,7 @@ function pageAdminLogin(){
 function photoOf(phone){ const u = store.users.find(x=>x.phone===phone) || store.drivers.find(x=>x.phone===phone); return u && u.photo ? u.photo : ''; }
 function avatar(phone, name, sz){
   sz = sz||26; const ph = photoOf(phone);
-  const st = `width:${sz}px;height:${sz}px;border-radius:50%;flex:none;vertical-align:middle;margin-inline-end:6px;display:inline-flex;align-items:center;justify-content:center;overflow:hidden;background:#e4e8f3;color:#1f3f9a;font-weight:800;font-size:${Math.round(sz*0.46)}px`;
+  const st = `width:${sz}px;height:${sz}px;border-radius:50%;flex:none;vertical-align:middle;margin-inline-end:6px;display:inline-flex;align-items:center;justify-content:center;overflow:hidden;background:#e9e5da;color:#17233b;font-weight:800;font-size:${Math.round(sz*0.46)}px`;
   return ph ? `<img src="${ph}" alt="" style="${st};object-fit:cover">` : `<span style="${st}">${esc((name||'').trim().charAt(0))}</span>`;
 }
 function readPhoto(file){
@@ -1506,7 +1537,7 @@ const adHead = (title, sub, dotsId, menuHtml, extra) => `
   </div>`;
 const admGuard = () => { if(AUTH_ON){ if(!authReady){ authWait(); return false; } if(!isAdminUser()){ location.hash='#/'; return false; } } return true; };
 function adMenuRow(ph, u, isD){
-  return `<div class="pmenu" id="pm-u:${esc(ph)}" hidden style="left:0;right:auto">${isD ? `<button data-unmk="${esc(ph)}">إلغاء السواق</button>` : `<button data-mk="${esc(ph)}">تعيينه سواق</button>`}<button data-role="${esc(ph)}">${u.role?'تغيير الدور':'تعيينه في دور تاني'}</button>${u.role?`<button data-unrole="${esc(ph)}">إلغاء الدور</button>`:''}<button data-ver="${esc(ph)}">${u.verified===true?'شيل العلامة الزرقاء':'توثيقه بالعلامة الزرقاء'}</button><button data-deluser="${esc(ph)}">امسح المستخدم</button></div>`;
+  return `<div class="pmenu" id="pm-u:${esc(ph)}" hidden style="left:0;right:auto">${isD ? `<button data-unmk="${esc(ph)}">إلغاء السواق</button>` : `<button data-mk="${esc(ph)}">تعيينه سواق</button>`}<button data-role="${esc(ph)}">${u.role?'تغيير الدور':'تعيينه في دور تاني'}</button>${u.role?`<button data-unrole="${esc(ph)}">إلغاء الدور</button>`:''}<button data-ver="${esc(ph)}">${u.verified===true?'شيل العلامة الخضراء':'توثيقه بالعلامة الخضراء'}</button><button data-deluser="${esc(ph)}">امسح المستخدم</button></div>`;
 }
 function adUserRow(u, drivers){
   const isD = drivers.some(d=>d.phone===u.phone);
@@ -1603,7 +1634,7 @@ function pageDrivers(){
     ${list.length===0 ? `<div class="empty">${I.steer}<br>لسه مفيش سواقين.</div>` : `<div class="ad-list">${list.map(d=>{
       const mine = store.cars.filter(c=>c.driverId===d.id);
       return `<div class="kv" style="align-items:center;position:relative;cursor:pointer" data-drv="${esc(d.id)}"><span class="k" style="color:var(--ink)">${avatar(d.phone,d.name,26)}${esc(d.name)}${vbadge(d)} <small style="direction:ltr;display:inline-block;color:var(--muted)">${esc(d.phone)}</small>${mine.length?` <small style="color:var(--muted)">· ${mine.length} عربية</small>`:''}</span><button class="dots" data-dots="d:${esc(d.id)}" aria-label="خيارات">${I.dots}</button>
-        <div class="pmenu" id="pm-d:${esc(d.id)}" hidden style="left:0;right:auto"><button data-dver="${esc(d.id)}">${d.verified===false?'توثيقه بالعلامة الزرقاء':'شيل العلامة الزرقاء'}</button><button data-go="#/driver/${esc(d.id)}">صفحة السواق</button><button data-deldrv="${esc(d.id)}">امسح السواق</button></div></div>`;
+        <div class="pmenu" id="pm-d:${esc(d.id)}" hidden style="left:0;right:auto"><button data-dver="${esc(d.id)}">${d.verified===false?'توثيقه بالعلامة الخضراء':'شيل العلامة الخضراء'}</button><button data-go="#/driver/${esc(d.id)}">صفحة السواق</button><button data-deldrv="${esc(d.id)}">امسح السواق</button></div></div>`;
     }).join('')}</div>`}`;
   wireAdmin();
   const s = document.getElementById('dSearch');
@@ -1722,9 +1753,9 @@ function wireAdmin(){
     store.users = store.users.map(x=>x.phone===ph?Object.assign({},x,{verified:nv}):x);
     const dv = store.drivers.find(x=>x.phone===ph);
     if(dv) store.drivers = store.drivers.map(x=>x.id===dv.id?Object.assign({},x,{verified:nv}):x);
-    route(); toast(nv?'اتحطت العلامة الزرقاء':'اتشالت العلامة الزرقاء');
+    route(); toast(nv?'اتحطت العلامة الخضراء':'اتشالت العلامة الخضراء');
   });
-  app.querySelectorAll('[data-dver]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); const id=b.dataset.dver; store.drivers = store.drivers.map(x=>x.id===id?{...x, verified:(x.verified===false)}:x); const d=store.drivers.find(x=>x.id===id); route(); toast(d&&d.verified!==false?'اتحطت العلامة الزرقاء':'اتشالت العلامة الزرقاء'); });
+  app.querySelectorAll('[data-dver]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); const id=b.dataset.dver; store.drivers = store.drivers.map(x=>x.id===id?{...x, verified:(x.verified===false)}:x); const d=store.drivers.find(x=>x.id===id); route(); toast(d&&d.verified!==false?'اتحطت العلامة الخضراء':'اتشالت العلامة الخضراء'); });
   app.querySelectorAll('[data-mk]').forEach(b=>b.onclick=()=>{
     const u = store.users.find(x=>x.phone===b.dataset.mk); if(!u) return;
     store.drivers = store.drivers.concat([{id:(u.uid||('D'+Date.now().toString(36).toUpperCase())), uid:(u.uid||''), name:u.name, phone:u.phone, photo:(u.photo||''), createdAt:Date.now()}]);
@@ -2257,7 +2288,7 @@ route();
 </script>
 <script>
 (function(){
-  var B='21761d21';
+  var B='f012d86f';
   window.__BUILD = B;
   if(/[?&]b=/.test(location.search)) return;
   try{ if(sessionStorage.getItem('arb_b')===B) return; }catch(e){}

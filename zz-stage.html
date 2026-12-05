@@ -32,11 +32,6 @@ body{
 }
 .shell{max-width:480px;margin:0 auto;min-height:100dvh;display:flex;flex-direction:column;background:var(--bg)}
 header.top{display:none!important}
-.kebab{position:fixed;top:8px;left:8px;z-index:60}
-.kbtn{width:38px;height:38px;border-radius:12px;border:1px solid var(--line);background:#fff;color:var(--ink);display:grid;place-items:center;box-shadow:0 2px 8px rgba(23,35,59,.12);cursor:pointer}
-.kmenu{position:absolute;top:44px;left:0;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 26px rgba(23,35,59,.18);min-width:180px;overflow:hidden}
-.kmenu button{display:block;width:100%;text-align:right;padding:12px 14px;background:#fff;border:0;font:inherit;font-size:13.5px;font-weight:700;color:var(--ink);cursor:pointer}
-.kmenu button+button{border-top:1px solid var(--line)}
 .footbar{display:flex;gap:8px;padding:4px 14px 88px;background:none;border:0;box-shadow:none;max-width:480px;margin:0 auto;width:100%}
 .footbar a{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:12px 6px;border:0;background:none;color:var(--brand);font-weight:800;font-size:13.5px;text-decoration:none}
 .footbar a svg{width:18px;height:18px;color:var(--brand)}
@@ -330,12 +325,6 @@ nav a{position:relative}
 </head>
 <body>
 <div class="shell">
-  <div class="kebab" id="kebab">
-    <button class="kbtn" id="kebabBtn" aria-label="القائمة" aria-haspopup="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><circle cx="12" cy="5" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="12" cy="19" r="1.7"/></svg></button>
-    <div class="kmenu" id="kmenu" hidden>
-      <button data-km="pass">تعديل كلمة المرور</button>
-    </div>
-  </div>
   <header class="top">
     <span class="logo" id="logo"></span>
     <div>
@@ -1414,7 +1403,7 @@ function pageSettings(){
       <div class="big">${avatar(u.phone,u.name,96)}</div>
       <div class="nm">${esc(u.name)}</div>
       <div class="un">${esc(u.phone||'')}${isAdminUser()?' · الإدارة':''}</div>
-      <div style="margin-top:12px"><button class="btn ghost" id="pEditBtn">تعديل البيانات</button></div>
+      <div style="margin-top:12px;display:flex;gap:8px"><button class="btn ghost" id="pEditBtn" style="flex:1">تعديل البيانات</button><button class="btn ghost" id="pPassBtn" style="flex:1">تعديل كلمة المرور</button></div>
       ${(()=>{ const mine = store.bookings.filter(b=>b.phone===u.phone && b.status!=='cancelled'); return `<div class="pstats"><div><b>${mine.length}</b><span>حجوزات</span></div><div><b>${mine.filter(b=>b.status==='confirmed').length}</b><span>مؤكدة</span></div></div>`; })()}
     </div>
     <div class="card" id="pForm" style="display:none">
@@ -1437,6 +1426,7 @@ function pageSettings(){
     <a class="lo" id="sOut" ${AUTH_ON?'':'hidden'}>تسجيل خروج</a>
   `;
   document.getElementById('pEditBtn').onclick = ()=>{ const f=document.getElementById('pForm'); f.style.display=''; try{ f.scrollIntoView({block:'start'}); }catch(e){} };
+  document.getElementById('pPassBtn').onclick = ()=>{ const pc=document.getElementById('sCurP'); if(pc){ try{ pc.closest('.card').scrollIntoView({block:'center'}); }catch(e){} } };
   const _sub = String(location.hash).split('/')[2] || '';
   if(_sub==='edit'){ const f=document.getElementById('pForm'); f.style.display=''; setTimeout(()=>{ try{ f.scrollIntoView({block:'start'}); }catch(e){} }, 60); }
   if(_sub==='pass'){ const pc=document.getElementById('sCurP'); if(pc){ try{ pc.closest('.card').scrollIntoView({block:'center'}); }catch(e){} } }
@@ -1624,9 +1614,6 @@ function route(){
 document.getElementById('logo').innerHTML = I.car;
 document.getElementById('adminBtn').innerHTML = I.gear;
 document.getElementById('adminBtn').onclick = ()=>{ location.hash = '#/admin'; };
-document.getElementById('kebabBtn').onclick = e=>{ e.stopPropagation(); const m=document.getElementById('kmenu'); m.hidden=!m.hidden; };
-document.addEventListener('click', ()=>{ const m=document.getElementById('kmenu'); if(m && !m.hidden) m.hidden=true; });
-document.querySelectorAll('[data-km]').forEach(b=>b.onclick=()=>{ const m=document.getElementById('kmenu'); m.hidden=true; location.hash = b.dataset.km==='pass' ? '#/settings/pass' : '#/settings/edit'; });
 document.getElementById('myBookingsBtn').innerHTML = I.ticket;
 document.getElementById('myBookingsBtn').onclick = ()=>{ location.hash = '#/bookings'; };
 window.addEventListener('hashchange', route);

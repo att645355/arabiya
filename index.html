@@ -435,6 +435,11 @@ nav a{position:relative}
 .pe-cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .pe-cover-lbl{position:relative;z-index:2;background:rgba(255,255,255,.92);color:#10203f;font-size:12px;font-weight:800;padding:8px 14px;border-radius:99px}
 .pe-cover img+.pe-cover-lbl{background:rgba(16,32,63,.72);color:#fff}
+.bk-plain{margin:4px 2px 18px}
+.bk-p1{display:flex;align-items:center;gap:7px;font-size:16.5px;font-weight:800;color:var(--ink)}
+.bk-p1 svg{width:18px;height:18px;color:var(--brand)}
+.bk-p2{font-size:12.5px;font-weight:700;color:var(--muted);margin-top:5px}
+.bk-p3{font-size:12px;font-weight:800;color:#b45309;margin-top:4px}
 </style>
 </head>
 <body>
@@ -777,10 +782,10 @@ function pageForm(pid, cid, intent){
   app.innerHTML = `
     <button class="back" onclick="location.hash='#/'">${I.chev} كل النقط</button>
     <h2 class="title">احجز كرسي</h2>
-    <div class="bk-hero">
-      <div class="bk-h1">${I.car} ${esc(c.desc)}</div>
-      <div class="bk-h2" id="carTimeTxt">${esc(carWhen)}</div>
-      ${c.payMode==='now'?'<div class="bk-chip">ادفع على طول</div>':`<div class="bk-chip">تأكيد الحجز قبل ${esc(c.confirmBy)}</div>`}
+    <div class="bk-plain">
+      <div class="bk-p1">${I.car} ${esc(c.desc)}</div>
+      <div class="bk-p2" id="carTimeTxt">${esc(carWhen)}</div>
+      ${c.payMode==='now'?'<div class="bk-p3">ادفع على طول</div>':`<div class="bk-p3">تأكيد الحجز قبل ${esc(c.confirmBy)}</div>`}
     </div>
     <div class="bk-sec">
       <div class="bk-lbl">نوع الرحلة</div>

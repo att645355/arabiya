@@ -31,6 +31,17 @@ body{
   min-height:100dvh;
 }
 .shell{max-width:480px;margin:0 auto;min-height:100dvh;display:flex;flex-direction:column;background:var(--bg)}
+header.top{display:none}
+.kebab{position:fixed;top:8px;left:8px;z-index:60}
+.kbtn{width:38px;height:38px;border-radius:12px;border:1px solid var(--line);background:#fff;color:var(--ink);display:grid;place-items:center;box-shadow:0 2px 8px rgba(23,35,59,.12);cursor:pointer}
+.kmenu{position:absolute;top:44px;left:0;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 26px rgba(23,35,59,.18);min-width:180px;overflow:hidden}
+.kmenu button{display:block;width:100%;text-align:right;padding:12px 14px;background:#fff;border:0;font:inherit;font-size:13.5px;font-weight:700;color:var(--ink);cursor:pointer}
+.kmenu button+button{border-top:1px solid var(--line)}
+.footbar{position:fixed;left:0;right:0;bottom:62px;z-index:24;display:flex;gap:8px;padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid var(--line);box-shadow:0 -4px 14px rgba(23,35,59,.06);max-width:480px;margin:0 auto}
+.footbar a{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:10px;border-radius:12px;border:1.5px solid var(--line);background:#fff;color:var(--ink);font-weight:700;font-size:13px;text-decoration:none}
+.footbar a svg{width:18px;height:18px;color:var(--brand)}
+body.nonav .footbar{bottom:0}
+body.hascta .footbar{display:none}
 header.top{
   position:sticky;top:0;z-index:20;
   background:var(--ink);color:#fff;
@@ -48,7 +59,7 @@ header.top .spacer{flex:1}
   width:38px;height:38px;border-radius:12px;display:flex;align-items:center;justify-content:center;cursor:pointer;
 }
 .iconbtn svg{width:20px;height:20px}
-main{flex:1;padding:16px 16px 96px}
+main{flex:1;padding:16px 16px 170px}
 .back{
   display:inline-flex;align-items:center;gap:6px;
   background:none;border:none;color:var(--brand);
@@ -294,6 +305,13 @@ nav a{position:relative}
 </head>
 <body>
 <div class="shell">
+  <div class="kebab" id="kebab">
+    <button class="kbtn" id="kebabBtn" aria-label="القائمة" aria-haspopup="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><circle cx="12" cy="5" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="12" cy="19" r="1.7"/></svg></button>
+    <div class="kmenu" id="kmenu" hidden>
+      <button data-km="edit">تعديل البيانات</button>
+      <button data-km="pass">تعديل كلمة المرور</button>
+    </div>
+  </div>
   <header class="top">
     <span class="logo" id="logo"></span>
     <div>
@@ -308,6 +326,10 @@ nav a{position:relative}
     <button class="iconbtn" id="myBookingsBtn" title="حجوزاتي"></button>
   </header>
   <main id="app"></main>
+  <div class="footbar" id="footbar">
+    <a id="waGroup" href="https://chat.whatsapp.com/KgjWhkQZD0B6T86uA4emfM?s=cl&amp;p=i&amp;mlu=4&amp;ilr=4&amp;iam=2" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 20.5l1.3-4.3A8.5 8.5 0 1 1 8 19.3z"/><path d="M9 8.6c.3 2.6 2.6 5 5.4 5.7l1.1-1.3-1.9-1-.7.7c-.9-.4-1.8-1.3-2.2-2.2l.7-.7-1-1.9z"/></svg><span>جروب واتساب</span></a>
+    <a id="callAdmin" href="tel:+201019699979"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h3.5l1.5 4-2 1.3a11 11 0 0 0 5.7 5.7L15 13l4 1.5V18a2 2 0 0 1-2 2A13 13 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg><span>اتصل بالإدارة</span></a>
+  </div>
   <nav class="nav" id="nav"></nav>
 </div>
 
@@ -1356,7 +1378,6 @@ function pageSettings(){
     <button class="back" onclick="history.length>1?history.back():location.hash='#/'">${I.chev} رجوع</button>
     <div class="card prof">
       <div class="cover"></div>
-      <button class="ei" id="pEdit" title="تعديل"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></button>
       <div class="big">${avatar(u.phone,u.name,96)}</div>
       <div class="nm">${esc(u.name)}</div>
       <div class="un">${esc(u.phone||'')}${isAdminUser()?' · الإدارة':''}</div>
@@ -1367,14 +1388,10 @@ function pageSettings(){
       <div style="display:flex;align-items:center;gap:12px;margin:10px 0">${avatar(u.phone,u.name,64)}<div style="flex:1"><label style="margin-top:0">غيّر الصورة</label>${upSq('sPhoto')}</div></div>
       <label for="sName">الاسم</label><input id="sName" type="text" value="${esc(u.name)}">
       <label for="sPhone">رقم الموبايل</label><input id="sPhone" type="tel" inputmode="numeric" maxlength="11" value="${esc(u.phone)}" style="direction:ltr;text-align:right">
+      <label for="sEmail">الإيميل</label><input id="sEmail" type="email" ${gate} value="${esc(email)}" style="direction:ltr;text-align:right">
+      <label for="sCurE">الباسورد الحالي (مطلوب لتغيير الإيميل)</label><input id="sCurE" type="password" ${gate} autocomplete="current-password">
       <label for="sBranch">المحطة أو المكان اللي هتركب منه</label><input id="sBranch" type="text" value="${esc(u.branch||'')}">
-      <div class="actions"><button class="btn" id="sSave">${I.check} احفظ البيانات</button></div>
-    </div>
-    <div class="card">
-      <h3 style="font-size:15px;font-weight:800">الإيميل</h3>
-      <label for="sEmail">الإيميل الجديد</label><input id="sEmail" type="email" ${gate} value="${esc(email)}" style="direction:ltr;text-align:right">
-      <label for="sCurE">الباسورد الحالي</label><input id="sCurE" type="password" ${gate} autocomplete="current-password">
-      <div class="actions"><button class="btn ghost" id="sEmailSave" ${gate}>غيّر الإيميل</button></div>
+      <div class="actions"><button class="btn" id="sSave">${I.check} احفظ البيانات</button><button class="btn ghost" id="sEmailSave" ${gate}>غيّر الإيميل</button></div>
     </div>
     <div class="card">
       <h3 style="font-size:15px;font-weight:800">الباسورد</h3>
@@ -1385,7 +1402,9 @@ function pageSettings(){
     ${AUTH_ON?'':'<div class="note">تغيير الإيميل والباسورد بيشتغل أول ما الحساب يتربط بالسيرفر. دلوقتي البيانات والصورة بس بتتحفظ على جهازك.</div>'}
     <a class="lo" id="sOut" ${AUTH_ON?'':'hidden'}>تسجيل خروج</a>
   `;
-  document.getElementById('pEdit').onclick = ()=>{ const f=document.getElementById('pForm'); f.style.display = f.style.display==='none' ? '' : 'none'; };
+  const _sub = String(location.hash).split('/')[2] || '';
+  if(_sub==='edit'){ const f=document.getElementById('pForm'); f.style.display=''; setTimeout(()=>{ try{ f.scrollIntoView({block:'start'}); }catch(e){} }, 60); }
+  if(_sub==='pass'){ const pc=document.getElementById('sCurP'); if(pc){ try{ pc.closest('.card').scrollIntoView({block:'center'}); }catch(e){} } }
   const val = id => document.getElementById(id).value.trim();
   document.getElementById('sSave').onclick = async ()=>{
     const name = val('sName'), phone = val('sPhone'), branch = val('sBranch');
@@ -1532,6 +1551,7 @@ function updateNav(){
     (showAdmin ? `<a href="#/admin" class="${seg==='admin'||seg==='driver'?'on':''}">${I.gear}<span>لوحة التحكم</span>${pendingReqs().length?`<i class="nbadge">${pendingReqs().length}</i>`:''}</a>`
      : myDrv ? `<a href="#/driver/${myDrv.id}" class="${seg==='driver'?'on':''}">${I.steer}<span>لوحة التحكم</span></a>` : '');
   nav.style.display = (seg==='login'||seg==='register'||window.__fullv) ? 'none' : '';
+  document.body.classList.toggle('nonav', nav.style.display==='none');
   document.body.classList.toggle('hascta', !!document.querySelector('.cta-bar'));
 }
 
@@ -1569,6 +1589,9 @@ function route(){
 document.getElementById('logo').innerHTML = I.car;
 document.getElementById('adminBtn').innerHTML = I.gear;
 document.getElementById('adminBtn').onclick = ()=>{ location.hash = '#/admin'; };
+document.getElementById('kebabBtn').onclick = e=>{ e.stopPropagation(); const m=document.getElementById('kmenu'); m.hidden=!m.hidden; };
+document.addEventListener('click', ()=>{ const m=document.getElementById('kmenu'); if(m && !m.hidden) m.hidden=true; });
+document.querySelectorAll('[data-km]').forEach(b=>b.onclick=()=>{ const m=document.getElementById('kmenu'); m.hidden=true; location.hash = b.dataset.km==='pass' ? '#/settings/pass' : '#/settings/edit'; });
 document.getElementById('myBookingsBtn').innerHTML = I.ticket;
 document.getElementById('myBookingsBtn').onclick = ()=>{ location.hash = '#/bookings'; };
 window.addEventListener('hashchange', route);

@@ -355,12 +355,13 @@ nav a{position:relative}
 .dv-share.on{background:rgba(255,255,255,.14);color:#fff;box-shadow:none}
 .dv-note{font-size:11.5px;font-weight:700;color:#b9c6e4;margin-top:10px;text-align:center;position:relative}
 .dv-sec{margin-top:22px}
-.dv-shead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 2px 10px}
+.dv-shead{display:flex;align-items:center;gap:8px;margin:0 2px 10px}
 .dv-shead h3{font-size:16px;font-weight:800;color:var(--ink);margin:0}
 .dv-sbtn{border:0;background:transparent;padding:6px;color:var(--brand);cursor:pointer;display:grid;place-items:center}
 .dv-sbtn svg{width:20px;height:20px}
-.dv-q{width:100%;border:0;background:#eef1f7;border-radius:12px;padding:11px 13px;font:inherit;font-size:13.5px;margin-bottom:10px;color:var(--ink)}
-.dv-q:focus{outline:2px solid rgba(29,78,216,.25)}
+.dv-shead h3{flex:1}
+.dv-q{flex:0 1 132px;width:132px;border:0;background:#eef1f7;border-radius:99px;padding:6px 11px;font:inherit;font-size:11.5px;margin:0;color:var(--ink);height:30px}
+.dv-q:focus{outline:2px solid rgba(29,78,216,.22)}
 .dv-list{max-height:48vh;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding-bottom:4px}
 .dv-row{display:flex;align-items:center;gap:10px;padding:11px 2px;border:0}
 .dv-row+.dv-row{margin-top:2px}
@@ -376,6 +377,17 @@ nav a{position:relative}
 .dv-rate{margin-top:26px;text-align:center;color:var(--muted);font-size:13px;font-weight:700;padding:6px 0 108px}
 .dv-rate b{color:var(--ink)}
 .dv-lbl{font-size:11px;font-weight:800;color:#9aa3b5;letter-spacing:.4px;margin:0 2px 8px}
+.tm-box{background:#f6f8fc;border-radius:14px;padding:12px 12px 10px;margin-top:12px}
+.tm-h{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:800;color:var(--ink);margin-bottom:8px}
+.tm-h svg{width:15px;height:15px;color:var(--brand)}
+.dv-toggle{display:flex;align-items:center;gap:10px;width:100%;margin-top:18px;padding:8px 0;border:0;background:none;color:#fff;font:inherit;cursor:pointer;text-align:right;position:relative}
+.dv-tg-tx{flex:1;min-width:0}
+.dv-tg-tx b{display:block;font-size:13.5px;font-weight:800;color:#fff}
+.dv-tg-tx span{display:block;font-size:11.5px;font-weight:700;color:#b9c6e4;margin-top:2px}
+.dv-sw{width:48px;height:28px;border-radius:99px;background:rgba(255,255,255,.16);position:relative;flex:none;transition:background .18s}
+.dv-sw i{position:absolute;top:3px;right:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .18s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.dv-toggle.on .dv-sw{background:#f59e0b}
+.dv-toggle.on .dv-sw i{transform:translateX(-20px)}
 </style>
 </head>
 <body>
@@ -1413,9 +1425,19 @@ function pageAdminCar(cid){
     <div class="card" id="aeCard">
       <h3 style="font-size:15px;font-weight:800">تعديل العربية</h3>
       <label for="aeName" style="margin-top:8px">اسم العربية — من فين طالعة</label><input id="aeName" type="text" value="${esc(c.desc)}">
-      <div class="two-col"><div><label for="aeTime">ميعاد العربية</label><input id="aeTime" type="time" value="${to24(c.departAt)}"></div>
-      <div ${c.payMode==='now'?'style="display:none"':''}><label for="aeConf">آخر معاد لتأكيد الحجز</label><input id="aeConf" type="time" value="${to24(c.confirmBy)}"></div></div>
-      <label for="aeCancel">آخر معاد لإلغاء الحجز (لو فاضي: لحد ميعاد العربية)</label><input id="aeCancel" type="time" value="${to24(c.cancelBy||'')}">
+      <label for="aeTime">ميعاد العربية</label><input id="aeTime" type="time" value="${to24(c.departAt)}">
+      ${c.payMode==='now'?'':`<div class="tm-box">
+        <div class="tm-h">${I.clock} وقت الحجز والتأكيد</div>
+        <div class="two-col"><div><label for="aeBookFrom">الحجز يفتح الساعة (اختياري)</label><input id="aeBookFrom" type="time" value="${to24(c.bookFrom||'')}"></div>
+        <div><label for="aeBookUntil">الحجز يقفل الساعة (اختياري)</label><input id="aeBookUntil" type="time" value="${to24(c.bookUntil||'')}"></div></div>
+        <label for="aeConf">آخر معاد لتأكيد الحجز</label><input id="aeConf" type="time" value="${to24(c.confirmBy)}">
+        <p class="sub" style="margin:6px 0 0">الحجز بيفضل مفتوح لحد آخر معاد التأكيد لو سبت خانات الفتح والقفل فاضية.</p>
+      </div>`}
+      <div class="tm-box">
+        <div class="tm-h">${I.clock} إلغاء الحجز</div>
+        <div class="chip-row"><button class="chip ${c.cancelAllowed===false?'':'on'}" data-cancel="1">مسموح بالإلغاء</button><button class="chip ${c.cancelAllowed===false?'on':''}" data-cancel="0">مقفول</button></div>
+        ${c.cancelAllowed===false?'<p class="sub" style="margin:6px 0 0">الإلغاء مقفول للعربية دي، والراكب مش هيقدر يلغي.</p>':`<label for="aeCancel" style="margin-top:8px">آخر معاد لإلغاء الحجز (لو فاضي: لحد ميعاد العربية)</label><input id="aeCancel" type="time" value="${to24(c.cancelBy||'')}">`}
+      </div>
       <label for="aeDate">التاريخ</label><input id="aeDate" type="date" value="${esc(c.dateISO||'')}" oninput="var d=document.getElementById('aeDateTxt'); if(d) d.textContent=this.value?fmtDate(this.value):''">
       <div class="sub" id="aeDateTxt" style="margin:2px 0 0">${carDate(c)}</div>
       <label for="aeDriver">السواق</label>
@@ -1454,7 +1476,11 @@ function pageAdminCar(cid){
       else { const ex=store.cars.find(x=>x.pointName===name); if(ex){ pointId=ex.pointId; pointName=ex.pointName; } else { pointId='X'+Date.now().toString(36).toUpperCase(); pointName=name; } }
     }
     const d = store.drivers.find(x=>x.id===drv) || {};
-    store.cars = store.cars.map(x=>x.id===cid?{...x, desc:name, pointId, pointName, seats, departAt:fmtTime(time), confirmBy:fmtTime(c.payMode==='now'?time:conf), cancelBy:g('aeCancel')?fmtTime(g('aeCancel')):'', dateISO:date, driverId:drv, driverName:d.name||'', prices:{go:pgo>0?pgo:((c.prices&&c.prices.go)||0),back:pback>0?pback:((c.prices&&c.prices.back)||0),round:pround>0?pround:((c.prices&&c.prices.round)||0)}}:x).map(x=>x.id===cid?{...x,...msFields(x)}:x);
+    const bf = document.getElementById('aeBookFrom'), bu = document.getElementById('aeBookUntil'), ac = document.getElementById('aeCancel');
+    const bookFrom = bf && bf.value ? fmtTime(bf.value) : '';
+    const bookUntil = bu && bu.value ? fmtTime(bu.value) : '';
+    const cancelBy = ac && ac.value ? fmtTime(ac.value) : '';
+    store.cars = store.cars.map(x=>x.id===cid?{...x, desc:name, pointId, pointName, seats, bookFrom, bookUntil, cancelAllowed:c.cancelAllowed!==false, departAt:fmtTime(time), confirmBy:fmtTime(c.payMode==='now'?time:conf), cancelBy:g('aeCancel')?fmtTime(g('aeCancel')):'', dateISO:date, driverId:drv, driverName:d.name||'', prices:{go:pgo>0?pgo:((c.prices&&c.prices.go)||0),back:pback>0?pback:((c.prices&&c.prices.back)||0),round:pround>0?pround:((c.prices&&c.prices.round)||0)}}:x).map(x=>x.id===cid?{...x,...msFields(x)}:x);
     if(drv!==(c.driverId||'')) store.bookings = store.bookings.map(b=>b.carId===cid?{...b, driverUid:drv}:b);
     pageAdminCar(cid); toast('اتحفظ التعديل');
   };
@@ -1462,6 +1488,7 @@ function pageAdminCar(cid){
   inp.oninput = ()=>{ acQ = inp.value; const pos = inp.selectionStart; pageAdminCar(cid); const n=document.getElementById('acSearch'); n.focus(); n.setSelectionRange(pos,pos); };
   app.querySelectorAll('[data-ctm]').forEach(b=>b.onclick=()=>{ store.cars = store.cars.map(x=>x.id===cid?{...x, tripMode:b.dataset.ctm}:x); pageAdminCar(cid); toast('اتحفظ نوع الرحلة'); });
   app.querySelectorAll('[data-cpm]').forEach(b=>b.onclick=()=>{ store.cars = store.cars.map(x=>x.id===cid?{...x, payMode:b.dataset.cpm}:x); pageAdminCar(cid); toast('اتحفظت طريقة الدفع'); });
+  app.querySelectorAll('[data-cancel]').forEach(b=>b.onclick=()=>{ store.cars = store.cars.map(x=>x.id===cid?{...x, cancelAllowed:b.dataset.cancel==='1'}:x); pageAdminCar(cid); toast(b.dataset.cancel==='1'?'الإلغاء مسموح':'الإلغاء مقفول'); });
   document.getElementById('acPhotoSave').onclick = async ()=>{
     const photo = await readCarPhoto(document.getElementById('acPhoto').files[0]);
     if(!photo){ toast('\u0627\u062e\u062a\u0627\u0631 \u0635\u0648\u0631\u0629 \u0627\u0644\u0623\u0648\u0644'); return; }
@@ -1522,6 +1549,7 @@ function pageSettings(){
       <div class="actions"><button class="btn ghost" id="sPassSave" ${gate}>غيّر الباسورد</button></div>
     </div>
     ${AUTH_ON?'':'<div class="note">تغيير الإيميل والباسورد بيشتغل أول ما الحساب يتربط بالسيرفر. دلوقتي البيانات والصورة بس بتتحفظ على جهازك.</div>'}
+    ${isAdminUser()?`<div style="margin-top:6px"><button class="btn ghost" style="width:100%" onclick="location.hash='#/admin'">${I.gear} لوحة التحكم${pendingReqs().length?` (${pendingReqs().length})`:''}</button></div>`:''}
     <a class="lo" id="sOut" ${AUTH_ON?'':'hidden'}>تسجيل خروج</a>
   `;
   document.getElementById('pEditBtn').onclick = ()=>{ const f=document.getElementById('pForm'); f.style.display=''; try{ f.scrollIntoView({block:'start'}); }catch(e){} };
@@ -1614,7 +1642,6 @@ function pageDriver(id){
   const rt = driverRating(d.id);
   window.__dvRiders = riders; window.__dvCarId = car ? car.id : '';
   app.innerHTML = `
-    ${isAdm ? `<button class="back" onclick="location.hash='#/admin'">${I.chev} الإدارة</button>` : ''}
     <div class="dv-hero">
       <div class="dv-hrow">
         <div>
@@ -1628,12 +1655,14 @@ function pageDriver(id){
         ${car.departAt?`<span>${I.clock} ${esc(car.departAt)}${carDate(car)?' · '+esc(carDate(car)):''}</span>`:''}
         <span>${I.user} ${riders.length} من ${car.seats}</span>
       </div>
-      <button class="dv-share ${on?'on':''}" data-live="${car.id}">${on?'وقف مشاركة الموقع':'شارك موقعك مع الركاب'}</button>
-      <div class="dv-note">${on?'الركاب المحجوزين شايفين مكانك دلوقتي — سيب الصفحة مفتوحة.':'الركاب المحجوزين بس هما اللي هيشوفوا مكانك.'}</div>`:`<div class="dv-note">اتواصل مع الإدارة عشان تضيف عربية.</div>`}
+      <button class="dv-toggle ${on?'on':''}" data-live="${car.id}" role="switch" aria-checked="${on?'true':'false'}">
+        <span class="dv-tg-tx"><b>مشاركة الموقع مع الركاب</b><span>${on?'شغالة — الركاب شايفين مكانك دلوقتي':'مقفولة — الركاب مش شايفين مكانك'}</span></span>
+        <span class="dv-sw"><i></i></span>
+      </button>
+      ${on?'<div class="dv-note">سيب الصفحة مفتوحة عشان المشاركة تفضل شغالة.</div>':''}`:`<div class="dv-note">اتواصل مع الإدارة عشان تضيف عربية.</div>`}
     </div>
     <div class="dv-sec">
-      <div class="dv-shead"><h3>الركاب (${riders.length})</h3><button class="dv-sbtn" id="dvSearchBtn" aria-label="بحث"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button></div>
-      <input id="dvQ" class="dv-q" placeholder="ابحث بالاسم أو الرقم" hidden>
+      <div class="dv-shead"><h3>الركاب (${riders.length})</h3><input id="dvQ" class="dv-q" placeholder="ابحث بالاسم أو الرقم" hidden><button class="dv-sbtn" id="dvSearchBtn" aria-label="بحث"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button></div>
       <div class="dv-list" id="dvList"></div>
     </div>
     <div class="dv-rate">${rt?`${ratingText(rt)} <b>تقييمك من الركاب</b>`:'<span>لسه مفيش تقييمات</span>'}</div>
@@ -1681,8 +1710,7 @@ function updateNav(){
     `<a href="#/" class="${seg===''||seg==='type'||seg==='form'||seg==='car'?'on':''}">${I.car}<span>الرئيسية</span></a>` +
     `<a href="#/bookings" class="${seg==='bookings'||seg==='msg'||seg==='pay'||seg==='done'?'on':''}">${I.ticket}<span>حجوزاتي</span></a>` +
     `<a href="#/settings" class="${seg==='settings'?'on':''}">${I.user}<span>ملفي</span></a>` +
-    (showAdmin ? `<a href="#/admin" class="${seg==='admin'||seg==='driver'?'on':''}">${I.gear}<span>لوحة التحكم</span>${pendingReqs().length?`<i class="nbadge">${pendingReqs().length}</i>`:''}</a>`
-     : myDrv ? `<a href="#/driver/${myDrv.id}" class="${seg==='driver'?'on':''}">${I.steer}<span>لوحة التحكم</span></a>` : '');
+    (myDrv ? `<a href="#/driver/${myDrv.id}" class="${seg==='driver'?'on':''}">${I.steer}<span>لوحة التحكم</span></a>` : '');
   nav.style.display = (seg==='login'||seg==='register'||window.__fullv) ? 'none' : '';
   document.body.classList.toggle('nonav', nav.style.display==='none');
   document.body.classList.toggle('hascta', !!document.querySelector('.cta-bar'));

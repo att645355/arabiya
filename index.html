@@ -389,6 +389,11 @@ nav a{position:relative}
 .dv-sw i{position:absolute;top:3px;right:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .18s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
 .dv-toggle.on .dv-sw{background:#f59e0b}
 .dv-toggle.on .dv-sw i{transform:translateX(-20px)}
+.pay-cta{display:flex;align-items:center;gap:10px;width:100%;margin-top:12px;padding:12px 16px;border:0;border-radius:15px;background:linear-gradient(135deg,#1d4ed8,#2563eb);color:#fff;font:inherit;cursor:pointer;box-shadow:0 8px 18px rgba(29,78,216,.22)}
+.pay-cta .pc-ic{width:34px;height:34px;border-radius:11px;background:rgba(255,255,255,.16);display:grid;place-items:center;flex:none}
+.pay-cta .pc-ic svg{width:18px;height:18px;color:#fff}
+.pay-cta .pc-tx{flex:1;text-align:right;font-size:14.5px;font-weight:800;line-height:1.25}
+.pay-cta .pc-tx small{display:block;font-size:11.5px;font-weight:700;color:rgba(255,255,255,.8);margin-top:2px}
 </style>
 </head>
 <body>
@@ -657,13 +662,6 @@ function pageDrv(id){
   const rt = driverRating(d.id);
   const cars = store.cars.filter(c=>c.driverId===d.id).sort((x,y)=>String(x.dateISO||'').localeCompare(String(y.dateISO||'')));
   app.innerHTML = `
-    <div class="carmenu">
-      <button class="cm-btn" id="profMenuBtn" aria-label="خيارات الملف"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg></button>
-      <div class="cm-list" id="profMenuList" hidden>
-        <button id="pmEdit">تعديل البيانات</button>
-        <button id="pmPass">تغيير كلمة المرور</button>
-      </div>
-    </div>
     <button class="back" onclick="history.length>1?history.back():location.hash='#/'">${I.chev} رجوع</button>
     <div class="card prof">
       <div class="cover"></div>
@@ -1220,7 +1218,7 @@ function pageBookings(){
         ${tripPhase(b)==='past' ? (b.rating ? `<div class="rated">${I.star} قيّمت السواق ${b.rating} من 5</div>` : `<div class="rate" data-rate-for="${b.id}"><div class="rt">قيّم السواق</div><div class="stars">${[1,2,3,4,5].map(n=>`<button class="star" data-star="${n}" aria-label="${n}">${I.star}</button>`).join('')}</div></div>`) : ''}
         ${liveCard(b)}
         <div class="actions">
-          ${(b.status==='draft'||b.status==='rejected') ? `<button class="btn" onclick="location.hash='#/pay/${b.id}'">${b.status==='rejected'?'ارفع تحويل جديد':'ادفع دلوقتي عشان الحجز يتأكد'}</button>` : ''}
+          ${(b.status==='draft'||b.status==='rejected') ? `<button class="pay-cta" onclick="location.hash='#/pay/${b.id}'"><span class="pc-ic">${I.wallet}</span><span class="pc-tx">${b.status==='rejected'?'ارفع تحويل جديد':'ادفع دلوقتي'}<small>${b.price?b.price+' جنيه':'عشان الحجز يتأكد'}</small></span></button>` : ''}
           ${canCancel(b)?`<button class="linkbtn" data-cancel="${b.id}">إلغاء</button>`:''}
         </div>
       </div>`;
@@ -1554,6 +1552,13 @@ function pageSettings(){
     </div>
     ${AUTH_ON?'':'<div class="note">تغيير الإيميل والباسورد بيشتغل أول ما الحساب يتربط بالسيرفر. دلوقتي البيانات والصورة بس بتتحفظ على جهازك.</div>'}
     ${isAdminUser()?`<div style="margin-top:6px"><button class="btn ghost" style="width:100%" onclick="location.hash='#/admin'">${I.gear} لوحة التحكم${pendingReqs().length?` (${pendingReqs().length})`:''}</button></div>`:''}
+    <div class="carmenu">
+      <button class="cm-btn" id="profMenuBtn" aria-label="خيارات الملف"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg></button>
+      <div class="cm-list" id="profMenuList" hidden>
+        <button id="pmEdit">تعديل البيانات</button>
+        <button id="pmPass">تغيير كلمة المرور</button>
+      </div>
+    </div>
     <a class="lo" id="sOut" ${AUTH_ON?'':'hidden'}>تسجيل خروج</a>
   `;
   document.getElementById('pEditBtn').onclick = ()=>{ const f=document.getElementById('pForm'); f.style.display=''; try{ f.scrollIntoView({block:'start'}); }catch(e){} };

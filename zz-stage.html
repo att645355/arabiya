@@ -99,10 +99,9 @@ input[type=tel]{direction:ltr;text-align:right}
 .chip{flex:1;padding:10px 6px;border-radius:12px;border:1.5px solid var(--line);background:#fff;font:inherit;font-weight:700;font-size:12.5px;cursor:pointer;color:var(--ink)}
 .chip.on{background:var(--brand);color:#fff;border-color:var(--brand)}
 svg.vb{width:15px!important;height:15px!important;flex:none;vertical-align:-2px;margin-inline-start:5px;display:inline-block;filter:drop-shadow(0 0 1.5px #fff) drop-shadow(0 1px 1px rgba(0,0,0,.20))}
-.fs-off{text-align:center;padding:44px 18px;color:var(--ink)}
-.fs-off-t{font-size:16px;font-weight:900;margin:0 0 8px}
-.fs-off-s{font-size:13px;font-weight:600;color:var(--muted);line-height:1.75;margin:0 0 18px}
-.fs-off .btn{width:auto;padding:11px 22px;margin:0 auto;display:inline-block}
+.fs-off{text-align:center;padding:46px 18px;color:var(--ink)}
+.fs-off-t{font-size:15px;font-weight:800;color:var(--muted)}
+.fs-mini{background:none;border:0;padding:10px 4px;margin:8px auto 0;display:block;font:inherit;font-size:13px;font-weight:800;color:var(--ink);opacity:.55;cursor:pointer}
 .cf-sheet{position:fixed;inset:0;background:rgba(12,18,30,.45);z-index:90;display:flex;align-items:flex-end}
 .cf-in{background:#fff;width:100%;border-radius:22px 22px 0 0;padding:18px 16px 24px;max-height:88vh;overflow:auto;box-shadow:0 -8px 30px rgba(12,18,30,.18)}
 .cf-t{font-size:17px;font-weight:900;color:var(--ink);margin:0 0 10px}
@@ -560,10 +559,9 @@ let FS_SHOWN = 0;
 const fsDown = () => !!FS_DOWN && (Date.now() - FS_DOWN > 6000);
 const fsMark = () => { FS_OK = Date.now(); if(FS_DOWN){ FS_DOWN = 0; try{ route(); }catch(x){} } };
 const fsErr = e => { console.warn('firestore', e && e.code, e && e.message); FS_DOWN = FS_DOWN || Date.now(); try{ route(); }catch(x){} };
-const fsOfflineBlock = (what) => `<div class="fs-off">
-  <div class="fs-off-t">مش قادر أوصل للبيانات</div>
-  <div class="fs-off-s">${what?what+'<br>':''}البيانات على السيرفر زي ما هي. الاتصال بـ Firebase واقف دلوقتي، عشان كده القايمة بتطلع فاضية — مش لأن حاجة اتمسحت.</div>
-  <button class="btn" id="fsRetry">جرّب تاني</button>
+const emptyLine = (t) => `<div class="fs-off">
+  <div class="fs-off-t">${esc(t)}</div>
+  <button class="fs-mini" id="fsRetry">جرّب تاني</button>
 </div>`;
 setInterval(()=>{
   const down = !FS_OK || (Date.now() - FS_OK > 15000);
@@ -712,7 +710,7 @@ function pagePoints(){
   app.innerHTML = `
     <div class="hero-card"><div class="hc-txt"><small>العربية</small><h2>رايح شبين الكوم؟<br><em>احجز كرسيك من بدري</em></h2><p>اختار عربيتك واحجز كرسيك.</p></div><div class="hc-ico">${I.car}</div></div>
     <h3 class="sec-h">العربيات المتاحة</h3>
-    ${cars.length===0?((fsDown()||FS_PROBE_HIT)?fsOfflineBlock('عربيات النهاردة مش باينة.'):`<div class="empty">${I.car}<br>لسه مفيش عربيات متاحة دلوقتي.<br>الإدارة بتضيف عربيات جديدة على مدار الأسبوع.</div>`):`
+    ${cars.length===0?emptyLine('مفيش عربيات متاحة دلوقتي'):`
     <div class="cars-row">${cars.map(c=>{
       const p = findPoint(c.pointId), st = carStats(c), left = seatsLeft(c), full = left<=0;
       const d = store.drivers.find(x=>x.id===c.driverId) || (c.driverName ? {id:c.driverId, name:c.driverName, phone:''} : null);
@@ -889,7 +887,7 @@ function wireCarEdit(cid){
 function pageCar(cid){
   const c = store.cars.find(x=>x.id===cid);
   if(!c){
-    app.innerHTML = ((fsDown()||FS_PROBE_HIT)?fsOfflineBlock('بيانات العربية مش باينة.'):`<div class="empty">${I.car}<br>\u0627\u0644\u0639\u0631\u0628\u064a\u0629 \u062f\u064a \u0645\u0634 \u0645\u0648\u062c\u0648\u062f\u0629 \u0639\u0644\u0649 \u0627\u0644\u062c\u0647\u0627\u0632 \u062f\u0647.<br>\u0627\u0637\u0644\u0628 \u0644\u064a\u0646\u0643 \u062c\u062f\u064a\u062f \u0623\u0648 \u0627\u0631\u062c\u0639 \u0644\u0644\u0631\u0626\u064a\u0633\u064a\u0629.</div><button class="btn ghost" onclick="location.hash='#/'">\u0627\u0644\u0631\u0626\u064a\u0633\u064a\u0629</button>`);
+    app.innerHTML = (emptyLine('العربية مش موجودة دلوقتي')+'<button class="btn ghost" style="margin-top:10px" onclick="location.hash=\'#/\'">الرئيسية</button>');
     return;
   }
   const p = findPoint(c.pointId), d = store.drivers.find(x=>x.id===c.driverId) || (c.driverName ? {id:c.driverId, name:c.driverName, phone:''} : null);
@@ -1649,8 +1647,8 @@ function pageReqs(){
   const list = pendingReqs().slice().sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
   app.innerHTML = `
     <button class="back" onclick="location.hash='#/admin'">${I.chev} لوحة التحكم</button>
-    ${adHead('طلبات الحجز', list.length?`${list.length} طلب مستني قرارك`:((fsDown()||FS_PROBE_HIT)?'البيانات مش متاحة دلوقتي':'مفيش طلبات دلوقتي'), 'rqDots', `<div class="pmenu" id="rqMenu" hidden style="left:0;right:auto"><button id="rqClear">مسح كل الطلبات</button></div>`)}
-    ${list.length===0 ? ((fsDown()||FS_PROBE_HIT)?fsOfflineBlock('طلبات الحجز مش باينة.'):`<div class="empty">${I.ticket}<br>مفيش طلبات حجز مستنية.</div>`) : list.map(b=>{
+    ${adHead('طلبات الحجز', list.length?`${list.length} طلب مستني قرارك`:'مفيش طلبات دلوقتي', 'rqDots', `<div class="pmenu" id="rqMenu" hidden style="left:0;right:auto"><button id="rqClear">مسح كل الطلبات</button></div>`)}
+    ${list.length===0 ? emptyLine('مفيش طلبات حجز دلوقتي') : list.map(b=>{
       const c = store.cars.find(x=>x.id===b.carId), p = findPoint(b.pointId), d = c ? store.drivers.find(x=>x.id===c.driverId) : null;
       return `<div class="card booking-card">
         <h4>${avatar(b.phone,b.name,30)}${esc(b.name)} — <span dir="ltr" style="display:inline-block">${esc(b.phone)}</span></h4>
@@ -1686,7 +1684,7 @@ function pageAccounts(){
   const found = q ? store.users.filter(u=>(u.name||'').includes(q)||(u.phone||'').includes(q)||(u.email||'').toLowerCase().includes(q.toLowerCase())) : store.users.slice().sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
   app.innerHTML = `
     <button class="back" onclick="location.hash='#/admin'">${I.chev} لوحة التحكم</button>
-    ${adHead('الحسابات', (fsDown()||FS_PROBE_HIT)?'البيانات مش متاحة دلوقتي':`${store.users.length} حساب`, 'accDots', `<div class="pmenu" id="accMenu" hidden style="left:0;right:auto"><button data-go="#/newacct">إنشاء حساب جديد</button></div>`, `<button class="dots" id="accSearchBtn" aria-label="بحث">${I.search}</button>`)}
+    ${adHead('الحسابات', `${store.users.length} حساب`, 'accDots', `<div class="pmenu" id="accMenu" hidden style="left:0;right:auto"><button data-go="#/newacct">إنشاء حساب جديد</button></div>`, `<button class="dots" id="accSearchBtn" aria-label="بحث">${I.search}</button>`)}
     <input id="aSearch" type="text" ${(q||adminSearchOn)?'':'hidden'} placeholder="ابحث بالاسم أو الرقم أو الإيميل" value="${esc(adminQ)}">
     ${q && !found.length ? `<p class="sub" style="margin-top:10px">مفيش حد مسجل بالاسم ده.</p>` : ''}
     <div class="ad-list">${found.map(u=>adUserRow(u,drivers)).join('')}</div>`;
@@ -1705,7 +1703,7 @@ function pageDrivers(){
     ${adHead('السواقين', `${store.drivers.length} سواق`, '', '', `<button class="dots" id="drvSearchBtn" aria-label="بحث">${I.search}</button>`)}
     <input id="dSearch" type="text" ${(q||drvSearchOn)?'':'hidden'} placeholder="ابحث بالاسم أو الرقم" value="${esc(drvQ)}">
     ${q && !list.length ? `<p class="sub" style="margin-top:10px">مفيش سواق بالاسم ده.</p>` : ''}
-    ${list.length===0 ? ((fsDown()||FS_PROBE_HIT)?fsOfflineBlock('السواقين مش باينين.'):`<div class="empty">${I.steer}<br>لسه مفيش سواقين.</div>`) : `<div class="ad-list">${list.map(d=>{
+    ${list.length===0 ? emptyLine('مفيش سواقين دلوقتي') : `<div class="ad-list">${list.map(d=>{
       const mine = store.cars.filter(c=>c.driverId===d.id);
       return `<div class="kv" style="align-items:center;position:relative;cursor:pointer" data-drv="${esc(d.id)}"><span class="k" style="color:var(--ink)">${avatar(d.phone,d.name,26)}${esc(d.name)}${vbadge(d)} <small style="direction:ltr;display:inline-block;color:var(--muted)">${esc(d.phone)}</small>${mine.length?` <small style="color:var(--muted)">· ${mine.length} عربية</small>`:''}</span><button class="dots" data-dots="d:${esc(d.id)}" aria-label="خيارات">${I.dots}</button>
         <div class="pmenu" id="pm-d:${esc(d.id)}" hidden style="left:0;right:auto"><button data-dver="${esc(d.id)}">${d.verified===false?'توثيقه بالعلامة الخضراء':'شيل العلامة الخضراء'}</button><button data-go="#/driver/${esc(d.id)}">صفحة السواق</button><button data-deldrv="${esc(d.id)}">امسح السواق</button></div></div>`;
@@ -1721,8 +1719,8 @@ function pageCars(){
   const cars = [...store.cars].sort((a,b)=>String(a.dateISO||'9999').localeCompare(String(b.dateISO||'9999')));
   app.innerHTML = `
     <button class="back" onclick="location.hash='#/admin'">${I.chev} لوحة التحكم</button>
-    ${adHead('العربيات', (fsDown()||FS_PROBE_HIT)?'البيانات مش متاحة دلوقتي':`${cars.length} عربية على الخط`)}
-    ${cars.length===0 ? ((fsDown()||FS_PROBE_HIT)?fsOfflineBlock('العربيات مش باينة.'):`<div class="empty">${I.car}<br>مفيش عربيات لسه.</div>`) : `<div class="ad-list">${cars.map(c=>{ const st=carStats(c), d=store.drivers.find(x=>x.id===c.driverId); return adRow('#/car/'+c.id, I.car, c.desc, st.booked+'/'+c.seats, `${esc(carDate(c)||'')}${c.departAt?' · '+esc(c.departAt):''} · ${d?esc(d.name):'من غير سواق'}`); }).join('')}</div>`}`;
+    ${adHead('العربيات', `${cars.length} عربية على الخط`)}
+    ${cars.length===0 ? emptyLine('مفيش عربيات دلوقتي') : `<div class="ad-list">${cars.map(c=>{ const st=carStats(c), d=store.drivers.find(x=>x.id===c.driverId); return adRow('#/car/'+c.id, I.car, c.desc, st.booked+'/'+c.seats, `${esc(carDate(c)||'')}${c.departAt?' · '+esc(c.departAt):''} · ${d?esc(d.name):'من غير سواق'}`); }).join('')}</div>`}`;
   wireAdmin();
 }
 
@@ -1734,7 +1732,7 @@ function pagePays(){
     <button class="back" onclick="location.hash='#/admin'">${I.chev} لوحة التحكم</button>
     ${adHead('تأكيد طلبات الدفع', all.length?`${all.length} تحويل مستني مراجعتك`:'مفيش تحويلات مستنية', '', '', `<button class="dots" id="payBtn" aria-label="بحث">${I.search}</button>`)}
     <input id="payQ" type="text" ${(pq||paySearchOn)?'':'hidden'} placeholder="ابحث بالاسم أو الرقم" value="${esc(payQ)}">
-    ${list.length===0 ? (fsDown()&&!pq?fsOfflineBlock('التحويلات مش باينة.'):`<div class="empty">${I.wallet}<br>${pq?'مفيش نتيجة.':'مفيش تحويلات مستنية مراجعة.'}</div>`) : list.map(b=>{
+    ${list.length===0 ? (pq?`<div class="empty">${I.wallet}<br>مفيش نتيجة.</div>`:emptyLine('مفيش تحويلات مستنية')) : list.map(b=>{
       const p = findPoint(b.pointId), c = store.cars.find(x=>x.id===b.carId);
       return `<div class="card booking-card"><h4>${avatar(b.phone,b.name,30)}${esc(b.name)} — <span dir="ltr" style="display:inline-block">${esc(b.phone)}</span></h4>
         <div class="bm"><span>${I.pin} ${p?esc(p.name):''}</span><span>${I.car} ${c?esc(c.desc):''}</span><span>${I.wallet} ${b.price} جنيه</span><span>${I.user} ${b.seats||1} كراسي</span><span>${I.clock} ${esc(b.dateText||'')}</span>${b.senderPhone?`<span>حوّل من <b dir="ltr" style="display:inline-block">${esc(b.senderPhone)}</b></span>`:''}${b.ref?`<span>رقم العملية ${esc(b.ref)}</span>`:''}</div>
@@ -2363,7 +2361,7 @@ route();
 </script>
 <script>
 (function(){
-  var B='0b1bb4b0';
+  var B='475ddce9';
   window.__BUILD = B;
   if(/[?&]b=/.test(location.search)) return;
   try{ if(sessionStorage.getItem('arb_b')===B) return; }catch(e){}

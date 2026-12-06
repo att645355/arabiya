@@ -571,6 +571,9 @@ setInterval(()=>{
   const show = fsDown() ? 1 : 0;
   if(show !== FS_SHOWN){ FS_SHOWN = show; try{ route(); }catch(x){} }
 }, 4000);
+window.__FSDBG = () => ({ ok:FS_OK, down:FS_DOWN, shown:FS_SHOWN, fdown:fsDown() });
+const FS_BOOT = Date.now();
+setTimeout(function(){ if(!FS_OK){ FS_DOWN = FS_DOWN || Date.now(); FS_SHOWN = 0; try{ route(); }catch(x){} } }, 8000);
 document.addEventListener('click', function(e){
   const b = e.target && e.target.closest ? e.target.closest('#fsRetry') : null;
   if(!b) return;
@@ -2315,7 +2318,7 @@ route();
 </script>
 <script>
 (function(){
-  var B='0cdbe9a8';
+  var B='79219b2a';
   window.__BUILD = B;
   if(/[?&]b=/.test(location.search)) return;
   try{ if(sessionStorage.getItem('arb_b')===B) return; }catch(e){}

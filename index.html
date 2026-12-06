@@ -646,7 +646,7 @@ async function saveMyProfile(uid, me){
   if(!uid) return false;
   const doc = Object.assign({}, me, {uid:String(uid)});
   delete doc.undefined;
-  MEM.users = (MEM.users||[]).filter(x=>x && x.uid!==doc.uid && x.phone!==doc.phone).concat([doc]);
+  MEM.users = (MEM.users||[]).filter(x=>x && x.uid!==doc.uid && (!doc.phone || x.phone!==doc.phone)).concat([doc]);
   profileReady = true;
   try{ await fdb.collection('ar_users').doc(String(uid)).set(doc); return true; }
   catch(e){ fsErr(e); return false; }
@@ -968,11 +968,6 @@ function pageRegister(pid, tid){
     const name = document.getElementById('rName').value.trim();
     const phone = document.getElementById('rPhone').value.trim();
     const branch = document.getElementById('rBranch').value.trim();
-    let ok = true;
-    const mark = (id,bad)=>{ document.getElementById(id).classList.toggle('err',bad); if(bad) ok=false; };
-    mark('rName', name.length < 2);
-    mark('rPhone', !/^01[0-9]{9}$/.test(phone));
-    if(!ok) return;
     const photo = await readPhoto(document.getElementById('rPhoto').files[0]);
     const me = {name, phone, branch, photo, uid:(authUser?authUser.uid:''), email:(authUser?authUser.email:''), createdAt:Date.now()};
     if(authUser && authUser.uid){
@@ -1304,10 +1299,11 @@ function startSync(u){
   L(fdb.collection('ar_settings').doc('main').onSnapshot(d=>{ fsMark(); MEM.settings = d.exists ? d.data() : {}; fsRoute(); }, fsErr));
   L(fdb.collection('ar_drivers').onSnapshot(sn=>{ if(sn && sn.metadata && sn.metadata.fromCache){ FS_DOWN = FS_DOWN || Date.now(); } else { fsMark(); } MEM.drivers = sn.docs.map(d=>d.data()); fsRoute(); }, fsErr));
   if(adm){
-    L(fdb.collection('ar_users').onSnapshot(sn=>{ if(sn && sn.metadata && sn.metadata.fromCache){ FS_DOWN = FS_DOWN || Date.now(); } else { fsMark(); } MEM.users = sn.docs.map(d=>d.data()); fsRoute(); }, fsErr));
+    L(fdb.collection('ar_users').onSnapshot(sn=>{ if(sn && sn.metadata && sn.metadata.fromCache){ FS_DOWN = FS_DOWN || Date.now(); } else { fsMark(); } MEM.users = sn.docs.map(d=>Object.assign({uid:String(d.id)}, d.data())); fsRoute(); }, fsErr));
     L(fdb.collection('ar_bookings').onSnapshot(sn=>{ if(sn && sn.metadata && sn.metadata.fromCache){ FS_DOWN = FS_DOWN || Date.now(); } else { fsMark(); } MEM.bookings = sn.docs.map(d=>d.data()); fsRoute(); }, fsErr));
   } else {
-    L(fdb.collection('ar_users').doc(u.uid).onSnapshot(d=>{ profileReady = true; MEM.users = d.exists ? [d.data()] : []; fsRoute(); }, fsErr));
+    L(fdb.collection('ar_users').doc(u.uid).onSnapshot(d=>{ profileReady = true; MEM.users = d.exists ? [Object.assign({uid:String(u.uid)}, d.data())] : []; fsRoute(); }, fsErr));
+    setTimeout(()=>{ if(!profileReady){ profileReady = true; fsRoute(); } }, 7000);
     const parts = {own:[], drv:[]}, merge = ()=>{ const m = new Map(); parts.own.concat(parts.drv).forEach(b=>m.set(b.id,b)); MEM.bookings = [...m.values()]; fsRoute(); };
     L(fdb.collection('ar_bookings').where('ownerUid','==',u.uid).onSnapshot(sn=>{ if(sn && sn.metadata && sn.metadata.fromCache){ FS_DOWN = FS_DOWN || Date.now(); } else { fsMark(); } parts.own = sn.docs.map(d=>d.data()); merge(); }, fsErr));
     L(fdb.collection('ar_bookings').where('driverUid','==',u.uid).onSnapshot(sn=>{ if(sn && sn.metadata && sn.metadata.fromCache){ FS_DOWN = FS_DOWN || Date.now(); } else { fsMark(); } parts.drv = sn.docs.map(d=>d.data()); merge(); }, fsErr));
@@ -1360,8 +1356,6 @@ function pageLogin(pid, cid, mode){
     try{
       if(up){
         const name=val('lName'), phone=val('lPhone'), branch=val('lBranch');
-        if(name.length<2) return fail('اكتب اسمك.');
-        if(!/^01[0-9]{9}$/.test(phone)) return fail('رقم الموبايل لازم يكون 11 رقم ويبدأ بـ 01.');
         const photo = await readPhoto(document.getElementById('lPhoto').files[0]);
         window.__su = 1;
         const cr = await fbAuth.createUserWithEmailAndPassword(mail, pass);
@@ -1403,18 +1397,19 @@ function pageGSetup(){
     const name=v('gName'), phone=v('gPhone'), branch=v('gBranch');
     const passEl = document.getElementById('gPass');
     const pass = passEl ? passEl.value : '';
-    if(name.length<2) return fail('اكتب اسمك.');
-    if(!/^01[0-9]{9}$/.test(phone)) return fail('رقم الموبايل لازم يكون 11 رقم ويبدأ بـ 01.');
+    let passNote = '';
     if(hasPass && pass){
-      if(pass.length<6) return fail('الباسورد لازم 6 حروف أو أكتر.');
-      try{ await u.updatePassword(pass); }
-      catch(e){ return fail('مش قادر أغيّر الباسورد دلوقتي. سيبه فاضي وكمّل، أو جرّب تاني.'); }
+      if(pass.length >= 6){
+        try{ await u.updatePassword(pass); }
+        catch(e){ passNote = 'الباسورد ما اتغيرش.'; }
+      } else { passNote = 'الباسورد ما اتغيرش.'; }
     }
     const photo = await readPhoto(document.getElementById('gPhoto').files[0]);
     const me = {uid:u.uid, name, phone, branch, email:u.email||'', photo: photo || '', createdAt:Date.now()};
     const saved = await saveMyProfile(u.uid, me);
     if(!saved) return fail('مش قادر أحفظ بياناتك دلوقتي. جرّب تاني بعد لحظة.');
     const nx = sessionStorage.getItem('arNext'); sessionStorage.removeItem('arNext');
+    if(passNote) toast(passNote);
     if(nx){ location.hash = nx; } else { location.hash = '#/'; route(); }
   };
 }
@@ -1994,13 +1989,14 @@ function pageSettings(){
       <button class="cm-btn" id="profMenuBtn" aria-label="خيارات الملف"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg></button>
       <div class="cm-list" id="profMenuList" hidden>
         <button id="pmEdit">تعديل البيانات</button>
-        <button id="pmPass">تغيير كلمة المرور</button>
+        ${(AUTH_ON && authUser && (authUser.providerData||[]).some(p=>p.providerId==='password'))?'<button id="pmPass">تغيير كلمة المرور</button>':''}
       </div>
     </div>
     <button class="back" onclick="history.length>1?history.back():location.hash='#/'">${I.chev} رجوع</button>
     <div class="card prof">
       ${ed?`<div class="pe-cover" id="peCover">${u.photo?`<img src="${u.photo}" id="peImg" style="object-position:${esc(u.photoPos||'50% 50%')}">`:''}<span class="pe-cover-lbl">${u.photo?'اسحب لتظبيط الصورة':'اضغط تضيف صورة'}</span><input id="pePhoto" type="file" accept="image/*" hidden></div>`
       :`<div class="cover${u.photo?'':' ph'}"></div>${u.photo?`<div class="big">${avatar(u.phone,u.name,96)}</div>`:`<div class="big ph"></div>`}`}
+      ${ed&&u.photo?`<button class="linkbtn" id="pePhotoDel" style="margin:-6px 0 10px">شيل الصورة</button>`:''}
       ${ed?`<input class="pe-in" id="peName" value="${esc(u.name)}" placeholder="الاسم">`:`<div class="nm">${esc(u.name)}${badgeFor(u.phone,u.name)}</div>`}
       ${ed?`<input class="pe-in" id="pePhone" type="tel" inputmode="numeric" maxlength="11" value="${esc(u.phone)}" dir="ltr" placeholder="رقم الموبايل">`:(u.phone?`<div class="un">${esc(u.phone)}${isAdminUser()?' · الإدارة':''}</div>`:(isAdminUser()?`<div class="un">الإدارة</div>`:''))}
       ${ed?`<input class="pe-in" id="peEmail" type="email" ${gate} value="${esc(email)}" dir="ltr" placeholder="الإيميل">`:(email?`<div class="un" dir="ltr">${esc(email)}</div>`:'')}
@@ -2017,11 +2013,12 @@ function pageSettings(){
     mb.onclick = e=>{ e.stopPropagation(); ml.hidden = !ml.hidden; };
     document.addEventListener('click', ()=>{ if(!ml.hidden) ml.hidden = true; });
     document.getElementById('pmEdit').onclick = ()=>{ ml.hidden=true; profEdit = !profEdit; pageSettings(); };
-    document.getElementById('pmPass').onclick = ()=>{ ml.hidden=true; location.hash='#/pass'; };
+    const pmp = document.getElementById('pmPass');
+    if(pmp) pmp.onclick = ()=>{ ml.hidden=true; location.hash='#/pass'; };
   })();
   { const fb=document.getElementById('footbar'); if(fb) fb.classList.toggle('on', !ed); }
   if(ed){
-    let newPhoto = null, photoPos = u.photoPos || '50% 50%';
+    let newPhoto = null, photoPos = u.photoPos || '50% 50%', photoGone = false;
     const ph = document.getElementById('pePhoto'), cover = document.getElementById('peCover');
     if(cover && ph){
       cover.onclick = e=>{ if(e.target.tagName!=='IMG') ph.click(); };
@@ -2055,19 +2052,21 @@ function pageSettings(){
       cover.addEventListener('pointercancel', stop);
       cover.addEventListener('pointerleave', stop);
     }
+    { const dl = document.getElementById('pePhotoDel');
+      if(dl) dl.onclick = ()=>{ photoGone = true; newPhoto = ''; const im=document.getElementById('peImg'); if(im) im.remove(); const lb=cover&&cover.querySelector('.pe-cover-lbl'); if(lb) lb.textContent='اضغط تضيف صورة'; }; }
     document.getElementById('peCancel').onclick = ()=>{ profEdit=false; pageSettings(); };
     document.getElementById('peSave').onclick = async ()=>{
       const g = id => { const el=document.getElementById(id); return el?el.value.trim():''; };
       const name=g('peName'), phone=g('pePhone'), branch=g('peBranch'), nemail=g('peEmail');
-      let ok=true; const mark=(id,bad)=>{ const el=document.getElementById(id); if(el) el.classList.toggle('err',bad); if(bad) ok=false; };
-      mark('peName', name.length<2); mark('pePhone', !/^01[0-9]{9}$/.test(phone)); if(!ok){ toast('راجع الاسم والرقم'); return; }
-      const old = u.phone, nu = {...u, name, phone, branch, photo:(newPhoto||u.photo||''), photoPos, uid:(authUser?authUser.uid:u.uid), email:(authUser?authUser.email:u.email)};
-      store.user = nu;
-      const us = store.users.filter(x=>x.phone!==old && x.phone!==phone); us.push({...nu, createdAt:u.createdAt||Date.now()}); store.users = us;
+      const old = u.phone, uid = (authUser?authUser.uid:u.uid);
+      const nu = {...u, uid, name, phone, branch, photo:(photoGone?'':(newPhoto||u.photo||'')), photoPos, email:(authUser?authUser.email:u.email)};
+      if(!nu.createdAt) nu.createdAt = Date.now();
+      const saved = await saveMyProfile(uid, nu);
+      if(!saved){ toast('مش قادر أحفظ دلوقتي. جرّب تاني.'); return; }
       if(old && old!==phone) store.bookings = store.bookings.map(b=>b.phone===old?{...b,phone}:b);
       if(AUTH_ON && authUser && nemail && nemail!==authUser.email){
-        try{ await authUser.updateEmail(nemail); toast('اتغير الإيميل'); }
-        catch(err){ toast('الإيميل محتاج تسجيل دخول جديد عشان يتغير'); }
+        try{ await authUser.updateEmail(nemail); }
+        catch(err){ setTimeout(()=>toast('الإيميل بيتغير بعد تسجيل دخول جديد'), 900); }
       }
       profEdit=false; pageSettings(); toast('اتحفظت البيانات');
     };
@@ -2080,6 +2079,10 @@ function pageSettings(){
 function pagePass(){
   if(AUTH_ON){ if(!authReady) return authWait(); if(!authUser){ location.hash='#/login'; return; } }
   const gate = AUTH_ON ? '' : 'disabled';
+  if(AUTH_ON && authUser && !(authUser.providerData||[]).some(p=>p.providerId==='password')){
+    app.innerHTML = `<button class="back" onclick="location.hash='#/settings'">${I.chev} رجوع</button><div class="empty">${I.user}<br>حسابك داخل بجوجل، مفيش باسورد هنا.</div>`;
+    return;
+  }
   app.innerHTML = `
     <button class="back" onclick="location.hash='#/settings'">${I.chev} رجوع</button>
     <h2 class="title">تغيير كلمة المرور</h2>
@@ -2365,7 +2368,7 @@ route();
 </script>
 <script>
 (function(){
-  var B='a88a3538';
+  var B='afde96d6';
   window.__BUILD = B;
   if(/[?&]b=/.test(location.search)) return;
   try{ if(sessionStorage.getItem('arb_b')===B) return; }catch(e){}

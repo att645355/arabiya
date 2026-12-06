@@ -618,6 +618,7 @@ function listSave(name, next){
   const seatDelta = {};
   const bump = (b, sign) => { if(!b || !b.carId) return; const p = seatPart(b); const d = seatDelta[b.carId] || (seatDelta[b.carId] = {booked:0, paid:0}); d.booked += sign*p.booked; d.paid += sign*p.paid; };
   next.forEach(x=>{
+    if(!x || x[key]===undefined || x[key]===null || String(x[key])==='') return;
     const o = pm.get(x[key]);
     if(!o || JSON.stringify(o) !== JSON.stringify(x)){
       fdb.collection(COLL[name]).doc(String(x[key])).set(x).catch(fsErr);
@@ -640,13 +641,22 @@ function delDoc(name, id){
   }
   fdb.collection(COLL[name]).doc(String(id)).delete().catch(fsErr);
 }
+async function saveMyProfile(uid, me){
+  if(!uid) return false;
+  const doc = Object.assign({}, me, {uid:String(uid)});
+  delete doc.undefined;
+  MEM.users = (MEM.users||[]).filter(x=>x && x.uid!==doc.uid && x.phone!==doc.phone).concat([doc]);
+  profileReady = true;
+  try{ await fdb.collection('ar_users').doc(String(uid)).set(doc); return true; }
+  catch(e){ fsErr(e); return false; }
+}
 const store = {
   get bookings(){ return listAccess('bookings') }, set bookings(v){ listSave('bookings', v) },
   get drivers(){ return listAccess('drivers') }, set drivers(v){ listSave('drivers', v) },
   get cars(){ return listAccess('cars') }, set cars(v){ listSave('cars', v) },
   get users(){ return listAccess('users') }, set users(v){ listSave('users', v) },
   get user(){ if(AUTH_ON){ return authUser ? (MEM.users.find(x=>x.uid===authUser.uid) || null) : null; } return lsGet('user','null'); },
-  set user(v){ if(!AUTH_ON) localStorage.setItem('arabiya_user', JSON.stringify(v)); },
+  set user(v){ if(!AUTH_ON){ localStorage.setItem('arabiya_user', JSON.stringify(v)); return; } if(v && authUser) saveMyProfile(authUser.uid, v); },
   get settings(){ return AUTH_ON ? cp(MEM.settings) : lsGet('settings','{}') },
   set settings(v){ if(!AUTH_ON){ localStorage.setItem('arabiya_settings', JSON.stringify(v)); return; } MEM.settings = cp(v); fdb.collection('ar_settings').doc('main').set(MEM.settings).catch(fsErr); }
 };
@@ -963,9 +973,13 @@ function pageRegister(pid, tid){
     mark('rPhone', !/^01[0-9]{9}$/.test(phone));
     if(!ok) return;
     const photo = await readPhoto(document.getElementById('rPhoto').files[0]);
-    const me = {name, phone, branch, photo, uid:(authUser?authUser.uid:''), email:(authUser?authUser.email:'')};
-    store.user = me;
-    if(!store.users.some(u=>u.phone===phone)) store.users = store.users.concat([{...me, createdAt:Date.now()}]);
+    const me = {name, phone, branch, photo, uid:(authUser?authUser.uid:''), email:(authUser?authUser.email:''), createdAt:Date.now()};
+    if(authUser && authUser.uid){
+      const saved = await saveMyProfile(authUser.uid, me);
+      if(!saved){ toast('مش قادر أحفظ بياناتك دلوقتي. جرّب تاني.'); return; }
+    } else {
+      store.users = store.users.concat([me]);
+    }
     const nx = sessionStorage.getItem('arNext'); sessionStorage.removeItem('arNext');
     const cid2 = (tid && tid!=='undefined') ? tid : '';
     location.hash = (nx && nx.startsWith('#/pay/')) ? nx : (pid&&p) ? (cid2 ? `#/form/${pid}/${cid2}` : `#/form/${pid}`) : '#/';
@@ -1392,11 +1406,11 @@ function pageGSetup(){
       if(pass && u.email) await u.linkWithCredential(firebase.auth.EmailAuthProvider.credential(u.email, pass));
     }catch(e){ return fail('مقدرناش نضيف الباسورد. سيبه فاضي وكمّل، أو جرّب تاني.'); }
     const photo = await readPhoto(document.getElementById('gPhoto').files[0]);
-    const me = {name, phone, branch, email:u.email||'', photo: photo || '', createdAt:Date.now()};
-    store.user = me;
-    if(!store.users.some(x=>x.phone===phone)) store.users = store.users.concat([{...me}]);
+    const me = {uid:u.uid, name, phone, branch, email:u.email||'', photo: photo || '', createdAt:Date.now()};
+    const saved = await saveMyProfile(u.uid, me);
+    if(!saved) return fail('مش قادر أحفظ بياناتك دلوقتي. جرّب تاني بعد لحظة.');
     const nx = sessionStorage.getItem('arNext'); sessionStorage.removeItem('arNext');
-    location.hash = nx || '#/';
+    if(nx){ location.hash = nx; } else { location.hash = '#/'; route(); }
   };
 }
 function pageAdminLogin(){
@@ -2345,7 +2359,7 @@ route();
 </script>
 <script>
 (function(){
-  var B='750f67c9';
+  var B='96217162';
   window.__BUILD = B;
   if(/[?&]b=/.test(location.search)) return;
   try{ if(sessionStorage.getItem('arb_b')===B) return; }catch(e){}

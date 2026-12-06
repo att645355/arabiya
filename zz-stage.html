@@ -556,7 +556,8 @@ let fdb = null;
 const cp = v => JSON.parse(JSON.stringify(v));
 const lsGet = (k,d) => { try{ return JSON.parse(localStorage.getItem('arabiya_'+k) || d) }catch(e){ return JSON.parse(d) } };
 let FS_OK = 0, FS_DOWN = 0;
-const fsDown = () => !!FS_DOWN;
+let FS_SHOWN = 0;
+const fsDown = () => !!FS_DOWN && (Date.now() - FS_DOWN > 6000);
 const fsMark = () => { FS_OK = Date.now(); if(FS_DOWN){ FS_DOWN = 0; try{ route(); }catch(x){} } };
 const fsErr = e => { console.warn('firestore', e && e.code, e && e.message); FS_DOWN = FS_DOWN || Date.now(); try{ route(); }catch(x){} };
 const fsOfflineBlock = (what) => `<div class="fs-off">
@@ -566,9 +567,9 @@ const fsOfflineBlock = (what) => `<div class="fs-off">
 </div>`;
 setInterval(()=>{
   const down = !FS_OK || (Date.now() - FS_OK > 15000);
-  const was = !!FS_DOWN;
   FS_DOWN = down ? (FS_DOWN || Date.now()) : 0;
-  if(down && !was){ try{ route(); }catch(x){} }
+  const show = fsDown() ? 1 : 0;
+  if(show !== FS_SHOWN){ FS_SHOWN = show; try{ route(); }catch(x){} }
 }, 4000);
 document.addEventListener('click', function(e){
   const b = e.target && e.target.closest ? e.target.closest('#fsRetry') : null;
@@ -1247,25 +1248,25 @@ async function authInit(){
 }
 function startPublic(){
   const L = f=>unsubs.push(f), quiet = e=>{};
-  L(fdb.collection('ar_cars').onSnapshot(sn=>{ fsMark(); MEM.cars = sn.docs.map(d=>d.data()); fsRoute(); }, fsErr));
-  L(fdb.collection('ar_seats').onSnapshot(sn=>{ fsMark(); const o={}; sn.docs.forEach(d=>{ o[d.id]=d.data(); }); MEM.seats=o; fsRoute(); }, fsErr));
-  L(fdb.collection('ar_settings').doc('main').onSnapshot(d=>{ fsMark(); MEM.settings = d.exists ? d.data() : {}; fsRoute(); }, fsErr));
-  L(fdb.collection('ar_drivers').onSnapshot(sn=>{ fsMark(); MEM.drivers = sn.docs.map(d=>d.data()); fsRoute(); }, quiet));
+  L(fdb.collection('ar_cars').onSnapshot(sn=>{ if(sn && sn.metadata && sn.metadata.fromCache){ FS_DOWN = FS_DOWN || Date.now(); } else { fsMark(); } MEM.cars = sn.docs.map(d=>d.data()); fsRoute(); }, fsErr));
+  L(fdb.collection('ar_seats').onSnapshot(sn=>{ if(sn && sn.metadata && sn.metadata.fromCache){ FS_DOWN = FS_DOWN || Date.now(); } else { fsMark(); } const o={}; sn.docs.forEach(d=>{ o[d.id]=d.data(); }); MEM.seats=o; fsRoute(); }, fsErr));
+  L(fdb.collection('ar_settings').doc('main').onSnapshot(d=>{ if(d && d.metadata && d.metadata.fromCache){ FS_DOWN = FS_DOWN || Date.now(); } else { fsMark(); } MEM.settings = d.exists ? d.data() : {}; fsRoute(); }, fsErr));
+  L(fdb.collection('ar_drivers').onSnapshot(sn=>{ if(sn && sn.metadata && sn.metadata.fromCache){ FS_DOWN = FS_DOWN || Date.now(); } else { fsMark(); } MEM.drivers = sn.docs.map(d=>d.data()); fsRoute(); }, quiet));
 }
 function startSync(u){
   const adm = isAdminUser(), L = f=>unsubs.push(f);
-  L(fdb.collection('ar_cars').onSnapshot(sn=>{ fsMark(); MEM.cars = sn.docs.map(d=>d.data()); fsRoute(); }, fsErr));
-  L(fdb.collection('ar_seats').onSnapshot(sn=>{ fsMark(); const o={}; sn.docs.forEach(d=>{ o[d.id]=d.data(); }); MEM.seats=o; fsRoute(); }, fsErr));
+  L(fdb.collection('ar_cars').onSnapshot(sn=>{ if(sn && sn.metadata && sn.metadata.fromCache){ FS_DOWN = FS_DOWN || Date.now(); } else { fsMark(); } MEM.cars = sn.docs.map(d=>d.data()); fsRoute(); }, fsErr));
+  L(fdb.collection('ar_seats').onSnapshot(sn=>{ if(sn && sn.metadata && sn.metadata.fromCache){ FS_DOWN = FS_DOWN || Date.now(); } else { fsMark(); } const o={}; sn.docs.forEach(d=>{ o[d.id]=d.data(); }); MEM.seats=o; fsRoute(); }, fsErr));
   L(fdb.collection('ar_settings').doc('main').onSnapshot(d=>{ fsMark(); MEM.settings = d.exists ? d.data() : {}; fsRoute(); }, fsErr));
-  L(fdb.collection('ar_drivers').onSnapshot(sn=>{ fsMark(); MEM.drivers = sn.docs.map(d=>d.data()); fsRoute(); }, fsErr));
+  L(fdb.collection('ar_drivers').onSnapshot(sn=>{ if(sn && sn.metadata && sn.metadata.fromCache){ FS_DOWN = FS_DOWN || Date.now(); } else { fsMark(); } MEM.drivers = sn.docs.map(d=>d.data()); fsRoute(); }, fsErr));
   if(adm){
-    L(fdb.collection('ar_users').onSnapshot(sn=>{ fsMark(); MEM.users = sn.docs.map(d=>d.data()); fsRoute(); }, fsErr));
-    L(fdb.collection('ar_bookings').onSnapshot(sn=>{ fsMark(); MEM.bookings = sn.docs.map(d=>d.data()); fsRoute(); }, fsErr));
+    L(fdb.collection('ar_users').onSnapshot(sn=>{ if(sn && sn.metadata && sn.metadata.fromCache){ FS_DOWN = FS_DOWN || Date.now(); } else { fsMark(); } MEM.users = sn.docs.map(d=>d.data()); fsRoute(); }, fsErr));
+    L(fdb.collection('ar_bookings').onSnapshot(sn=>{ if(sn && sn.metadata && sn.metadata.fromCache){ FS_DOWN = FS_DOWN || Date.now(); } else { fsMark(); } MEM.bookings = sn.docs.map(d=>d.data()); fsRoute(); }, fsErr));
   } else {
     L(fdb.collection('ar_users').doc(u.uid).onSnapshot(d=>{ profileReady = true; MEM.users = d.exists ? [d.data()] : []; fsRoute(); }, fsErr));
     const parts = {own:[], drv:[]}, merge = ()=>{ const m = new Map(); parts.own.concat(parts.drv).forEach(b=>m.set(b.id,b)); MEM.bookings = [...m.values()]; fsRoute(); };
-    L(fdb.collection('ar_bookings').where('ownerUid','==',u.uid).onSnapshot(sn=>{ fsMark(); parts.own = sn.docs.map(d=>d.data()); merge(); }, fsErr));
-    L(fdb.collection('ar_bookings').where('driverUid','==',u.uid).onSnapshot(sn=>{ fsMark(); parts.drv = sn.docs.map(d=>d.data()); merge(); }, fsErr));
+    L(fdb.collection('ar_bookings').where('ownerUid','==',u.uid).onSnapshot(sn=>{ if(sn && sn.metadata && sn.metadata.fromCache){ FS_DOWN = FS_DOWN || Date.now(); } else { fsMark(); } parts.own = sn.docs.map(d=>d.data()); merge(); }, fsErr));
+    L(fdb.collection('ar_bookings').where('driverUid','==',u.uid).onSnapshot(sn=>{ if(sn && sn.metadata && sn.metadata.fromCache){ FS_DOWN = FS_DOWN || Date.now(); } else { fsMark(); } parts.drv = sn.docs.map(d=>d.data()); merge(); }, fsErr));
   }
 }
 function fsRoute(){
@@ -2314,7 +2315,7 @@ route();
 </script>
 <script>
 (function(){
-  var B='2b89166a';
+  var B='0cdbe9a8';
   window.__BUILD = B;
   if(/[?&]b=/.test(location.search)) return;
   try{ if(sessionStorage.getItem('arb_b')===B) return; }catch(e){}

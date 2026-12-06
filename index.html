@@ -934,8 +934,7 @@ function pageDrv(id){
   app.innerHTML = `
     <button class="back" onclick="history.length>1?history.back():location.hash='#/'">${I.chev} رجوع</button>
     <div class="card prof">
-      <div class="cover"></div>
-      ${photoOf(d.phone,d.name)?`<div class="big">${avatar(d.phone,d.name,96)}</div>`:''}
+      ${photoOf(d.phone,d.name)?`<div class="cover"></div><div class="big">${avatar(d.phone,d.name,96)}</div>`:''}
       <div class="nm">${esc(d.name)}${vbadge(d)}</div>
       <div class="un">سواق العربية</div>
       <div class="drv-rate">${rt?ratingText(rt)+' <span>تقييم الركاب</span>':'<span>لسه مفيش تقييمات</span>'}</div>
@@ -1997,7 +1996,7 @@ function pageSettings(){
     <button class="back" onclick="history.length>1?history.back():location.hash='#/'">${I.chev} رجوع</button>
     <div class="card prof">
       ${ed?`<div class="pe-cover" id="peCover">${u.photo?`<img src="${u.photo}" id="peImg" style="object-position:${esc(u.photoPos||'50% 50%')}">`:''}<span class="pe-cover-lbl">${u.photo?'اسحب لتظبيط الصورة':'اضغط تضيف صورة'}</span><input id="pePhoto" type="file" accept="image/*" hidden></div>`
-      :`<div class="cover"></div>${u.photo?`<div class="big">${avatar(u.phone,u.name,96)}</div>`:''}`}
+      :(u.photo?`<div class="cover"></div><div class="big">${avatar(u.phone,u.name,96)}</div>`:'')}
       ${ed?`<input class="pe-in" id="peName" value="${esc(u.name)}" placeholder="الاسم">`:`<div class="nm">${esc(u.name)}${badgeFor(u.phone,u.name)}</div>`}
       ${ed?`<input class="pe-in" id="pePhone" type="tel" inputmode="numeric" maxlength="11" value="${esc(u.phone)}" dir="ltr" placeholder="رقم الموبايل">`:(u.phone?`<div class="un">${esc(u.phone)}${isAdminUser()?' · الإدارة':''}</div>`:(isAdminUser()?`<div class="un">الإدارة</div>`:''))}
       ${ed?`<input class="pe-in" id="peEmail" type="email" ${gate} value="${esc(email)}" dir="ltr" placeholder="الإيميل">`:(email?`<div class="un" dir="ltr">${esc(email)}</div>`:'')}
@@ -2362,7 +2361,7 @@ route();
 </script>
 <script>
 (function(){
-  var B='33c25331';
+  var B='f2347d0c';
   window.__BUILD = B;
   if(/[?&]b=/.test(location.search)) return;
   try{ if(sessionStorage.getItem('arb_b')===B) return; }catch(e){}

@@ -646,7 +646,7 @@ async function saveMyProfile(uid, me){
   if(!uid) return false;
   const doc = Object.assign({}, me, {uid:String(uid)});
   delete doc.undefined;
-  MEM.users = (MEM.users||[]).filter(x=>x && x.uid!==doc.uid && x.phone!==doc.phone).concat([doc]);
+  MEM.users = (MEM.users||[]).filter(x=>x && x.uid!==doc.uid && (!doc.phone || x.phone!==doc.phone)).concat([doc]);
   profileReady = true;
   try{ await fdb.collection('ar_users').doc(String(uid)).set(doc); return true; }
   catch(e){ fsErr(e); return false; }
@@ -1299,10 +1299,11 @@ function startSync(u){
   L(fdb.collection('ar_settings').doc('main').onSnapshot(d=>{ fsMark(); MEM.settings = d.exists ? d.data() : {}; fsRoute(); }, fsErr));
   L(fdb.collection('ar_drivers').onSnapshot(sn=>{ if(sn && sn.metadata && sn.metadata.fromCache){ FS_DOWN = FS_DOWN || Date.now(); } else { fsMark(); } MEM.drivers = sn.docs.map(d=>d.data()); fsRoute(); }, fsErr));
   if(adm){
-    L(fdb.collection('ar_users').onSnapshot(sn=>{ if(sn && sn.metadata && sn.metadata.fromCache){ FS_DOWN = FS_DOWN || Date.now(); } else { fsMark(); } MEM.users = sn.docs.map(d=>d.data()); fsRoute(); }, fsErr));
+    L(fdb.collection('ar_users').onSnapshot(sn=>{ if(sn && sn.metadata && sn.metadata.fromCache){ FS_DOWN = FS_DOWN || Date.now(); } else { fsMark(); } MEM.users = sn.docs.map(d=>Object.assign({uid:String(d.id)}, d.data())); fsRoute(); }, fsErr));
     L(fdb.collection('ar_bookings').onSnapshot(sn=>{ if(sn && sn.metadata && sn.metadata.fromCache){ FS_DOWN = FS_DOWN || Date.now(); } else { fsMark(); } MEM.bookings = sn.docs.map(d=>d.data()); fsRoute(); }, fsErr));
   } else {
-    L(fdb.collection('ar_users').doc(u.uid).onSnapshot(d=>{ profileReady = true; MEM.users = d.exists ? [d.data()] : []; fsRoute(); }, fsErr));
+    L(fdb.collection('ar_users').doc(u.uid).onSnapshot(d=>{ profileReady = true; MEM.users = d.exists ? [Object.assign({uid:String(u.uid)}, d.data())] : []; fsRoute(); }, fsErr));
+    setTimeout(()=>{ if(!profileReady){ profileReady = true; fsRoute(); } }, 7000);
     const parts = {own:[], drv:[]}, merge = ()=>{ const m = new Map(); parts.own.concat(parts.drv).forEach(b=>m.set(b.id,b)); MEM.bookings = [...m.values()]; fsRoute(); };
     L(fdb.collection('ar_bookings').where('ownerUid','==',u.uid).onSnapshot(sn=>{ if(sn && sn.metadata && sn.metadata.fromCache){ FS_DOWN = FS_DOWN || Date.now(); } else { fsMark(); } parts.own = sn.docs.map(d=>d.data()); merge(); }, fsErr));
     L(fdb.collection('ar_bookings').where('driverUid','==',u.uid).onSnapshot(sn=>{ if(sn && sn.metadata && sn.metadata.fromCache){ FS_DOWN = FS_DOWN || Date.now(); } else { fsMark(); } parts.drv = sn.docs.map(d=>d.data()); merge(); }, fsErr));
@@ -1988,7 +1989,7 @@ function pageSettings(){
       <button class="cm-btn" id="profMenuBtn" aria-label="خيارات الملف"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg></button>
       <div class="cm-list" id="profMenuList" hidden>
         <button id="pmEdit">تعديل البيانات</button>
-        <button id="pmPass">تغيير كلمة المرور</button>
+        ${(AUTH_ON && authUser && (authUser.providerData||[]).some(p=>p.providerId==='password'))?'<button id="pmPass">تغيير كلمة المرور</button>':''}
       </div>
     </div>
     <button class="back" onclick="history.length>1?history.back():location.hash='#/'">${I.chev} رجوع</button>
@@ -2012,7 +2013,8 @@ function pageSettings(){
     mb.onclick = e=>{ e.stopPropagation(); ml.hidden = !ml.hidden; };
     document.addEventListener('click', ()=>{ if(!ml.hidden) ml.hidden = true; });
     document.getElementById('pmEdit').onclick = ()=>{ ml.hidden=true; profEdit = !profEdit; pageSettings(); };
-    document.getElementById('pmPass').onclick = ()=>{ ml.hidden=true; location.hash='#/pass'; };
+    const pmp = document.getElementById('pmPass');
+    if(pmp) pmp.onclick = ()=>{ ml.hidden=true; location.hash='#/pass'; };
   })();
   { const fb=document.getElementById('footbar'); if(fb) fb.classList.toggle('on', !ed); }
   if(ed){
@@ -2077,6 +2079,10 @@ function pageSettings(){
 function pagePass(){
   if(AUTH_ON){ if(!authReady) return authWait(); if(!authUser){ location.hash='#/login'; return; } }
   const gate = AUTH_ON ? '' : 'disabled';
+  if(AUTH_ON && authUser && !(authUser.providerData||[]).some(p=>p.providerId==='password')){
+    app.innerHTML = `<button class="back" onclick="location.hash='#/settings'">${I.chev} رجوع</button><div class="empty">${I.user}<br>حسابك داخل بجوجل، مفيش باسورد هنا.</div>`;
+    return;
+  }
   app.innerHTML = `
     <button class="back" onclick="location.hash='#/settings'">${I.chev} رجوع</button>
     <h2 class="title">تغيير كلمة المرور</h2>
@@ -2362,7 +2368,7 @@ route();
 </script>
 <script>
 (function(){
-  var B='f217113d';
+  var B='afde96d6';
   window.__BUILD = B;
   if(/[?&]b=/.test(location.search)) return;
   try{ if(sessionStorage.getItem('arb_b')===B) return; }catch(e){}

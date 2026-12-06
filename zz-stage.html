@@ -1631,7 +1631,7 @@ function pageReqs(){
   const list = pendingReqs().slice().sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
   app.innerHTML = `
     <button class="back" onclick="location.hash='#/admin'">${I.chev} لوحة التحكم</button>
-    ${adHead('طلبات الحجز', list.length?`${list.length} طلب مستني قرارك`:'مفيش طلبات دلوقتي', 'rqDots', `<div class="pmenu" id="rqMenu" hidden style="left:0;right:auto"><button id="rqClear">مسح كل الطلبات</button></div>`)}
+    ${adHead('طلبات الحجز', list.length?`${list.length} طلب مستني قرارك`:((fsDown()||FS_PROBE_HIT)?'البيانات مش متاحة دلوقتي':'مفيش طلبات دلوقتي'), 'rqDots', `<div class="pmenu" id="rqMenu" hidden style="left:0;right:auto"><button id="rqClear">مسح كل الطلبات</button></div>`)}
     ${list.length===0 ? ((fsDown()||FS_PROBE_HIT)?fsOfflineBlock('طلبات الحجز مش باينة.'):`<div class="empty">${I.ticket}<br>مفيش طلبات حجز مستنية.</div>`) : list.map(b=>{
       const c = store.cars.find(x=>x.id===b.carId), p = findPoint(b.pointId), d = c ? store.drivers.find(x=>x.id===c.driverId) : null;
       return `<div class="card booking-card">
@@ -1668,7 +1668,7 @@ function pageAccounts(){
   const found = q ? store.users.filter(u=>(u.name||'').includes(q)||(u.phone||'').includes(q)||(u.email||'').toLowerCase().includes(q.toLowerCase())) : store.users.slice().sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
   app.innerHTML = `
     <button class="back" onclick="location.hash='#/admin'">${I.chev} لوحة التحكم</button>
-    ${adHead('الحسابات', `${store.users.length} حساب`, 'accDots', `<div class="pmenu" id="accMenu" hidden style="left:0;right:auto"><button data-go="#/newacct">إنشاء حساب جديد</button></div>`, `<button class="dots" id="accSearchBtn" aria-label="بحث">${I.search}</button>`)}
+    ${adHead('الحسابات', (fsDown()||FS_PROBE_HIT)?'البيانات مش متاحة دلوقتي':`${store.users.length} حساب`, 'accDots', `<div class="pmenu" id="accMenu" hidden style="left:0;right:auto"><button data-go="#/newacct">إنشاء حساب جديد</button></div>`, `<button class="dots" id="accSearchBtn" aria-label="بحث">${I.search}</button>`)}
     <input id="aSearch" type="text" ${(q||adminSearchOn)?'':'hidden'} placeholder="ابحث بالاسم أو الرقم أو الإيميل" value="${esc(adminQ)}">
     ${q && !found.length ? `<p class="sub" style="margin-top:10px">مفيش حد مسجل بالاسم ده.</p>` : ''}
     <div class="ad-list">${found.map(u=>adUserRow(u,drivers)).join('')}</div>`;
@@ -1703,7 +1703,7 @@ function pageCars(){
   const cars = [...store.cars].sort((a,b)=>String(a.dateISO||'9999').localeCompare(String(b.dateISO||'9999')));
   app.innerHTML = `
     <button class="back" onclick="location.hash='#/admin'">${I.chev} لوحة التحكم</button>
-    ${adHead('العربيات', `${cars.length} عربية على الخط`)}
+    ${adHead('العربيات', (fsDown()||FS_PROBE_HIT)?'البيانات مش متاحة دلوقتي':`${cars.length} عربية على الخط`)}
     ${cars.length===0 ? ((fsDown()||FS_PROBE_HIT)?fsOfflineBlock('العربيات مش باينة.'):`<div class="empty">${I.car}<br>مفيش عربيات لسه.</div>`) : `<div class="ad-list">${cars.map(c=>{ const st=carStats(c), d=store.drivers.find(x=>x.id===c.driverId); return adRow('#/car/'+c.id, I.car, c.desc, st.booked+'/'+c.seats, `${esc(carDate(c)||'')}${c.departAt?' · '+esc(c.departAt):''} · ${d?esc(d.name):'من غير سواق'}`); }).join('')}</div>`}`;
   wireAdmin();
 }
@@ -2345,7 +2345,7 @@ route();
 </script>
 <script>
 (function(){
-  var B='4d5f4d5d';
+  var B='750f67c9';
   window.__BUILD = B;
   if(/[?&]b=/.test(location.search)) return;
   try{ if(sessionStorage.getItem('arb_b')===B) return; }catch(e){}

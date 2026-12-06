@@ -99,10 +99,9 @@ input[type=tel]{direction:ltr;text-align:right}
 .chip{flex:1;padding:10px 6px;border-radius:12px;border:1.5px solid var(--line);background:#fff;font:inherit;font-weight:700;font-size:12.5px;cursor:pointer;color:var(--ink)}
 .chip.on{background:var(--brand);color:#fff;border-color:var(--brand)}
 svg.vb{width:15px!important;height:15px!important;flex:none;vertical-align:-2px;margin-inline-start:5px;display:inline-block;filter:drop-shadow(0 0 1.5px #fff) drop-shadow(0 1px 1px rgba(0,0,0,.20))}
-.fs-off{text-align:center;padding:44px 18px;color:var(--ink)}
-.fs-off-t{font-size:16px;font-weight:900;margin:0 0 8px}
-.fs-off-s{font-size:13px;font-weight:600;color:var(--muted);line-height:1.75;margin:0 0 18px}
-.fs-off .btn{width:auto;padding:11px 22px;margin:0 auto;display:inline-block}
+.fs-off{text-align:center;padding:46px 18px;color:var(--ink)}
+.fs-off-t{font-size:15px;font-weight:800;color:var(--muted)}
+.fs-mini{background:none;border:0;padding:10px 4px;margin:8px auto 0;display:block;font:inherit;font-size:13px;font-weight:800;color:var(--ink);opacity:.55;cursor:pointer}
 .cf-sheet{position:fixed;inset:0;background:rgba(12,18,30,.45);z-index:90;display:flex;align-items:flex-end}
 .cf-in{background:#fff;width:100%;border-radius:22px 22px 0 0;padding:18px 16px 24px;max-height:88vh;overflow:auto;box-shadow:0 -8px 30px rgba(12,18,30,.18)}
 .cf-t{font-size:17px;font-weight:900;color:var(--ink);margin:0 0 10px}
@@ -529,7 +528,7 @@ const vbadge = (d) => {
   const g = 'vbg' + (++__vbN);
   return `<svg class="vb" viewBox="0 0 24 24" role="img" aria-label="موثّق"><title>موثّق</title><defs><linearGradient id="${g}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9ccc3c"/><stop offset="1" stop-color="#4f8a00"/></linearGradient></defs><path d="${VB}" fill="url(#${g})"/><path d="${VC}" fill="#fff"/></svg>`;
 };
-const badgeFor = (phone, name) => { const uu = (store.users||[]).find(x=>(phone && x.phone===phone) || (name && x.name===name)); if(uu && uu.verified===true) return vbadge(uu); const dd = (store.drivers||[]).find(x=>(phone && x.phone===phone) || (name && x.name===name)); return (dd && dd.verified===true) ? vbadge(dd) : ''; };
+const badgeFor = (phone) => { const uu = phone ? (store.users||[]).find(x=>x.phone===phone) : null; if(uu && uu.verified===true) return vbadge(uu); const dd = phone ? (store.drivers||[]).find(x=>x.phone===phone) : null; return (dd && dd.verified===true)?vbadge(dd):''; };
 /* ---------- البيانات — نقاط الانطلاق قائمة بتكبر ---------- */
 const POINTS = [
   {id:'gamalia',  name:'الجمالية',        note:'الزقازيق — منطقة الجمالية'},
@@ -560,10 +559,9 @@ let FS_SHOWN = 0;
 const fsDown = () => !!FS_DOWN && (Date.now() - FS_DOWN > 6000);
 const fsMark = () => { FS_OK = Date.now(); if(FS_DOWN){ FS_DOWN = 0; try{ route(); }catch(x){} } };
 const fsErr = e => { console.warn('firestore', e && e.code, e && e.message); FS_DOWN = FS_DOWN || Date.now(); try{ route(); }catch(x){} };
-const fsOfflineBlock = (what) => `<div class="fs-off">
-  <div class="fs-off-t">مش قادر أوصل للبيانات</div>
-  <div class="fs-off-s">${what?what+'<br>':''}البيانات على السيرفر زي ما هي. الاتصال بـ Firebase واقف دلوقتي، عشان كده القايمة بتطلع فاضية — مش لأن حاجة اتمسحت.</div>
-  <button class="btn" id="fsRetry">جرّب تاني</button>
+const emptyLine = (t) => `<div class="fs-off">
+  <div class="fs-off-t">${esc(t)}</div>
+  <button class="fs-mini" id="fsRetry">جرّب تاني</button>
 </div>`;
 setInterval(()=>{
   const down = !FS_OK || (Date.now() - FS_OK > 15000);
@@ -712,7 +710,7 @@ function pagePoints(){
   app.innerHTML = `
     <div class="hero-card"><div class="hc-txt"><small>العربية</small><h2>رايح شبين الكوم؟<br><em>احجز كرسيك من بدري</em></h2><p>اختار عربيتك واحجز كرسيك.</p></div><div class="hc-ico">${I.car}</div></div>
     <h3 class="sec-h">العربيات المتاحة</h3>
-    ${cars.length===0?((fsDown()||FS_PROBE_HIT)?fsOfflineBlock('عربيات النهاردة مش باينة.'):`<div class="empty">${I.car}<br>لسه مفيش عربيات متاحة دلوقتي.<br>الإدارة بتضيف عربيات جديدة على مدار الأسبوع.</div>`):`
+    ${cars.length===0?emptyLine('مفيش عربيات متاحة دلوقتي'):`
     <div class="cars-row">${cars.map(c=>{
       const p = findPoint(c.pointId), st = carStats(c), left = seatsLeft(c), full = left<=0;
       const d = store.drivers.find(x=>x.id===c.driverId) || (c.driverName ? {id:c.driverId, name:c.driverName, phone:''} : null);
@@ -889,7 +887,7 @@ function wireCarEdit(cid){
 function pageCar(cid){
   const c = store.cars.find(x=>x.id===cid);
   if(!c){
-    app.innerHTML = ((fsDown()||FS_PROBE_HIT)?fsOfflineBlock('بيانات العربية مش باينة.'):`<div class="empty">${I.car}<br>\u0627\u0644\u0639\u0631\u0628\u064a\u0629 \u062f\u064a \u0645\u0634 \u0645\u0648\u062c\u0648\u062f\u0629 \u0639\u0644\u0649 \u0627\u0644\u062c\u0647\u0627\u0632 \u062f\u0647.<br>\u0627\u0637\u0644\u0628 \u0644\u064a\u0646\u0643 \u062c\u062f\u064a\u062f \u0623\u0648 \u0627\u0631\u062c\u0639 \u0644\u0644\u0631\u0626\u064a\u0633\u064a\u0629.</div><button class="btn ghost" onclick="location.hash='#/'">\u0627\u0644\u0631\u0626\u064a\u0633\u064a\u0629</button>`);
+    app.innerHTML = (emptyLine('العربية مش موجودة دلوقتي')+'<button class="btn ghost" style="margin-top:10px" onclick="location.hash=\'#/\'">الرئيسية</button>');
     return;
   }
   const p = findPoint(c.pointId), d = store.drivers.find(x=>x.id===c.driverId) || (c.driverName ? {id:c.driverId, name:c.driverName, phone:''} : null);
@@ -1382,29 +1380,33 @@ function pageLogin(pid, cid, mode){
 /* بعد الدخول بجوجل: كمّل رقم الموبايل (مطلوب) وباسورد اختياري عشان تدخل بالإيميل بعدين */
 function pageGSetup(){
   const u = authUser; if(!u){ location.hash='#/login'; return; }
+  const hasPass = ((u.providerData||[]).some(p=>p.providerId==='password'));
   app.innerHTML = `<div class="aw"><div class="ab1">${authLogo()}
     <div class="asub" style="font-size:16px;color:var(--ink);font-weight:700">كمّل بيانات حسابك</div>
     <p class="aterm" style="margin:0 0 12px">دخلت بحساب <b dir="ltr">${esc(u.email||'')}</b></p>
     <input id="gName" class="ai" type="text" placeholder="الاسم" value="${esc(u.displayName||'')}">
     <input id="gPhone" class="ai" type="tel" inputmode="numeric" maxlength="11" placeholder="رقم الموبايل (01xxxxxxxxx)">
     <input id="gBranch" class="ai" type="text" placeholder="المحطة أو المكان اللي هتركب منه (اختياري)">
-    <input id="gPass" class="ai" type="password" autocomplete="new-password" placeholder="باسورد (اختياري، عشان تدخل بالإيميل بعدين)" style="direction:ltr">
+    ${hasPass?`<input id="gPass" class="ai" type="password" autocomplete="new-password" placeholder="باسورد جديد (اختياري)" style="direction:ltr">`:`<div class="aterm" style="margin:0 0 10px">داخل بحساب ${esc((u.providerData&&u.providerData[0]&&u.providerData[0].providerId==='google.com')?'جوجل':'خارجي')} — مش محتاج باسورد.</div>`}
     <div class="aup">${upSq('gPhoto')}<span>صورتك (اختياري)</span></div>
     <div id="authErr" class="aterm" style="display:none;color:var(--danger);font-weight:700"></div>
     <button class="abtn" id="gSave">إنشاء حساب</button>
-    <div class="aterm">بعدها تقدر تدخل بجوجل أو بالإيميل والباسورد</div></div>
+    <div class="aterm">${hasPass?'بعدها تدخل بالإيميل والباسورد عادي':'بعدها تدخل بنفس حساب جوجل عادي'}</div></div>
     <div class="ab2"><a id="gOut">إلغاء وخروج</a></div></div>`;
   document.getElementById('gOut').onclick = ()=>fbAuth.signOut();
   const fail = t=>{ const er=document.getElementById('authErr'); er.style.display='block'; er.textContent=t; };
   document.getElementById('gSave').onclick = async ()=>{
     const v = id=>document.getElementById(id).value.trim();
-    const name=v('gName'), phone=v('gPhone'), branch=v('gBranch'), pass=document.getElementById('gPass').value;
+    const name=v('gName'), phone=v('gPhone'), branch=v('gBranch');
+    const passEl = document.getElementById('gPass');
+    const pass = passEl ? passEl.value : '';
     if(name.length<2) return fail('اكتب اسمك.');
     if(!/^01[0-9]{9}$/.test(phone)) return fail('رقم الموبايل لازم يكون 11 رقم ويبدأ بـ 01.');
-    if(pass && pass.length<6) return fail('الباسورد لازم 6 حروف أو أكتر.');
-    try{
-      if(pass && u.email) await u.linkWithCredential(firebase.auth.EmailAuthProvider.credential(u.email, pass));
-    }catch(e){ return fail('مقدرناش نضيف الباسورد. سيبه فاضي وكمّل، أو جرّب تاني.'); }
+    if(hasPass && pass){
+      if(pass.length<6) return fail('الباسورد لازم 6 حروف أو أكتر.');
+      try{ await u.updatePassword(pass); }
+      catch(e){ return fail('مش قادر أغيّر الباسورد دلوقتي. سيبه فاضي وكمّل، أو جرّب تاني.'); }
+    }
     const photo = await readPhoto(document.getElementById('gPhoto').files[0]);
     const me = {uid:u.uid, name, phone, branch, email:u.email||'', photo: photo || '', createdAt:Date.now()};
     const saved = await saveMyProfile(u.uid, me);
@@ -1432,9 +1434,9 @@ function pageAdminLogin(){
 }
 
 /* ---------- صورة الحساب (اختيارية) ---------- */
-function photoOf(phone){ const u = store.users.find(x=>x.phone===phone) || store.drivers.find(x=>x.phone===phone); return u && u.photo ? u.photo : ''; }
+function photoOf(phone, name){ const us = store.users||[], ds = store.drivers||[]; const u = (phone ? us.find(x=>x.phone===phone) : null) || (name ? us.find(x=>x.name===name) : null) || (phone ? ds.find(x=>x.phone===phone) : null); return u && u.photo ? u.photo : ''; }
 function avatar(phone, name, sz){
-  sz = sz||26; const ph = photoOf(phone);
+  sz = sz||26; const ph = photoOf(phone, name);
   const st = `width:${sz}px;height:${sz}px;border-radius:50%;flex:none;vertical-align:middle;margin-inline-end:6px;display:inline-flex;align-items:center;justify-content:center;overflow:hidden;background:#e9e5da;color:#17233b;font-weight:800;font-size:${Math.round(sz*0.46)}px`;
   return ph ? `<img src="${ph}" alt="" style="${st};object-fit:cover">` : `<span style="${st}">${esc((name||'').trim().charAt(0))}</span>`;
 }
@@ -1607,11 +1609,11 @@ const adHead = (title, sub, dotsId, menuHtml, extra) => `
   </div>`;
 const admGuard = () => { if(AUTH_ON){ if(!authReady){ authWait(); return false; } if(!isAdminUser()){ location.hash='#/'; return false; } } return true; };
 function adMenuRow(ph, u, isD){
-  return `<div class="pmenu" id="pm-u:${esc(ph)}" hidden style="left:0;right:auto">${isD ? `<button data-unmk="${esc(ph)}">إلغاء السواق</button>` : `<button data-mk="${esc(ph)}">تعيينه سواق</button>`}<button data-role="${esc(ph)}">${u.role?'تغيير الدور':'تعيينه في دور تاني'}</button>${u.role?`<button data-unrole="${esc(ph)}">إلغاء الدور</button>`:''}<button data-ver="${esc(ph)}">${u.verified===true?'شيل العلامة الخضراء':'توثيقه بالعلامة الخضراء'}</button><button data-deluser="${esc(ph)}">امسح المستخدم</button></div>`;
+  return `<div class="pmenu" id="pm-u:${esc(ph)}" hidden style="left:0;right:auto">${isD ? `<button data-unmk="${esc(ph)}">إلغاء السواق</button>` : `<button data-mk="${esc(ph)}">تعيينه سواق</button>`}<button data-role="${esc(ph)}">${u.role?'تغيير الدور':'تعيينه في دور تاني'}</button>${u.role?`<button data-unrole="${esc(ph)}">إلغاء الدور</button>`:''}<button data-ver="${esc(u.uid||ph)}">${u.verified===true?'شيل العلامة الخضراء':'توثيقه بالعلامة الخضراء'}</button><button data-deluser="${esc(ph)}">امسح المستخدم</button></div>`;
 }
 function adUserRow(u, drivers){
   const isD = drivers.some(d=>d.phone===u.phone);
-  return `<div class="kv" style="align-items:center;position:relative;cursor:pointer" data-acct="${esc(u.phone)}"><span class="k" style="color:var(--ink)">${avatar(u.phone,u.name,26)}${esc(u.name)}${badgeFor(u.phone,u.name)}${u.role?` <small style="background:var(--bg2,#eef1f6);border-radius:8px;padding:1px 7px">${esc(u.role)}</small>`:''} <small style="direction:ltr;display:inline-block;color:var(--muted)">${esc(u.phone)}</small></span><button class="dots" data-dots="u:${esc(u.phone)}" aria-label="خيارات">${I.dots}</button>${adMenuRow(u.phone,u,isD)}</div>`;
+  return `<div class="kv" style="align-items:center;position:relative;cursor:pointer" data-acct="${esc(u.phone)}"><span class="k" style="color:var(--ink)">${avatar(u.phone,u.name,26)}${esc(u.name)}${vbadge(u)}${u.role?` <small style="background:var(--bg2,#eef1f6);border-radius:8px;padding:1px 7px">${esc(u.role)}</small>`:''} <small style="direction:ltr;display:inline-block;color:var(--muted)">${esc(u.phone)}</small></span><button class="dots" data-dots="u:${esc(u.phone)}" aria-label="خيارات">${I.dots}</button>${adMenuRow(u.phone,u,isD)}</div>`;
 }
 function pageAdmin(){
   if(!admGuard()) return;
@@ -1645,8 +1647,8 @@ function pageReqs(){
   const list = pendingReqs().slice().sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
   app.innerHTML = `
     <button class="back" onclick="location.hash='#/admin'">${I.chev} لوحة التحكم</button>
-    ${adHead('طلبات الحجز', list.length?`${list.length} طلب مستني قرارك`:((fsDown()||FS_PROBE_HIT)?'البيانات مش متاحة دلوقتي':'مفيش طلبات دلوقتي'), 'rqDots', `<div class="pmenu" id="rqMenu" hidden style="left:0;right:auto"><button id="rqClear">مسح كل الطلبات</button></div>`)}
-    ${list.length===0 ? ((fsDown()||FS_PROBE_HIT)?fsOfflineBlock('طلبات الحجز مش باينة.'):`<div class="empty">${I.ticket}<br>مفيش طلبات حجز مستنية.</div>`) : list.map(b=>{
+    ${adHead('طلبات الحجز', list.length?`${list.length} طلب مستني قرارك`:'مفيش طلبات دلوقتي', 'rqDots', `<div class="pmenu" id="rqMenu" hidden style="left:0;right:auto"><button id="rqClear">مسح كل الطلبات</button></div>`)}
+    ${list.length===0 ? emptyLine('مفيش طلبات حجز دلوقتي') : list.map(b=>{
       const c = store.cars.find(x=>x.id===b.carId), p = findPoint(b.pointId), d = c ? store.drivers.find(x=>x.id===c.driverId) : null;
       return `<div class="card booking-card">
         <h4>${avatar(b.phone,b.name,30)}${esc(b.name)} — <span dir="ltr" style="display:inline-block">${esc(b.phone)}</span></h4>
@@ -1682,7 +1684,7 @@ function pageAccounts(){
   const found = q ? store.users.filter(u=>(u.name||'').includes(q)||(u.phone||'').includes(q)||(u.email||'').toLowerCase().includes(q.toLowerCase())) : store.users.slice().sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
   app.innerHTML = `
     <button class="back" onclick="location.hash='#/admin'">${I.chev} لوحة التحكم</button>
-    ${adHead('الحسابات', (fsDown()||FS_PROBE_HIT)?'البيانات مش متاحة دلوقتي':`${store.users.length} حساب`, 'accDots', `<div class="pmenu" id="accMenu" hidden style="left:0;right:auto"><button data-go="#/newacct">إنشاء حساب جديد</button></div>`, `<button class="dots" id="accSearchBtn" aria-label="بحث">${I.search}</button>`)}
+    ${adHead('الحسابات', `${store.users.length} حساب`, 'accDots', `<div class="pmenu" id="accMenu" hidden style="left:0;right:auto"><button data-go="#/newacct">إنشاء حساب جديد</button></div>`, `<button class="dots" id="accSearchBtn" aria-label="بحث">${I.search}</button>`)}
     <input id="aSearch" type="text" ${(q||adminSearchOn)?'':'hidden'} placeholder="ابحث بالاسم أو الرقم أو الإيميل" value="${esc(adminQ)}">
     ${q && !found.length ? `<p class="sub" style="margin-top:10px">مفيش حد مسجل بالاسم ده.</p>` : ''}
     <div class="ad-list">${found.map(u=>adUserRow(u,drivers)).join('')}</div>`;
@@ -1701,7 +1703,7 @@ function pageDrivers(){
     ${adHead('السواقين', `${store.drivers.length} سواق`, '', '', `<button class="dots" id="drvSearchBtn" aria-label="بحث">${I.search}</button>`)}
     <input id="dSearch" type="text" ${(q||drvSearchOn)?'':'hidden'} placeholder="ابحث بالاسم أو الرقم" value="${esc(drvQ)}">
     ${q && !list.length ? `<p class="sub" style="margin-top:10px">مفيش سواق بالاسم ده.</p>` : ''}
-    ${list.length===0 ? ((fsDown()||FS_PROBE_HIT)?fsOfflineBlock('السواقين مش باينين.'):`<div class="empty">${I.steer}<br>لسه مفيش سواقين.</div>`) : `<div class="ad-list">${list.map(d=>{
+    ${list.length===0 ? emptyLine('مفيش سواقين دلوقتي') : `<div class="ad-list">${list.map(d=>{
       const mine = store.cars.filter(c=>c.driverId===d.id);
       return `<div class="kv" style="align-items:center;position:relative;cursor:pointer" data-drv="${esc(d.id)}"><span class="k" style="color:var(--ink)">${avatar(d.phone,d.name,26)}${esc(d.name)}${vbadge(d)} <small style="direction:ltr;display:inline-block;color:var(--muted)">${esc(d.phone)}</small>${mine.length?` <small style="color:var(--muted)">· ${mine.length} عربية</small>`:''}</span><button class="dots" data-dots="d:${esc(d.id)}" aria-label="خيارات">${I.dots}</button>
         <div class="pmenu" id="pm-d:${esc(d.id)}" hidden style="left:0;right:auto"><button data-dver="${esc(d.id)}">${d.verified===false?'توثيقه بالعلامة الخضراء':'شيل العلامة الخضراء'}</button><button data-go="#/driver/${esc(d.id)}">صفحة السواق</button><button data-deldrv="${esc(d.id)}">امسح السواق</button></div></div>`;
@@ -1717,8 +1719,8 @@ function pageCars(){
   const cars = [...store.cars].sort((a,b)=>String(a.dateISO||'9999').localeCompare(String(b.dateISO||'9999')));
   app.innerHTML = `
     <button class="back" onclick="location.hash='#/admin'">${I.chev} لوحة التحكم</button>
-    ${adHead('العربيات', (fsDown()||FS_PROBE_HIT)?'البيانات مش متاحة دلوقتي':`${cars.length} عربية على الخط`)}
-    ${cars.length===0 ? ((fsDown()||FS_PROBE_HIT)?fsOfflineBlock('العربيات مش باينة.'):`<div class="empty">${I.car}<br>مفيش عربيات لسه.</div>`) : `<div class="ad-list">${cars.map(c=>{ const st=carStats(c), d=store.drivers.find(x=>x.id===c.driverId); return adRow('#/car/'+c.id, I.car, c.desc, st.booked+'/'+c.seats, `${esc(carDate(c)||'')}${c.departAt?' · '+esc(c.departAt):''} · ${d?esc(d.name):'من غير سواق'}`); }).join('')}</div>`}`;
+    ${adHead('العربيات', `${cars.length} عربية على الخط`)}
+    ${cars.length===0 ? emptyLine('مفيش عربيات دلوقتي') : `<div class="ad-list">${cars.map(c=>{ const st=carStats(c), d=store.drivers.find(x=>x.id===c.driverId); return adRow('#/car/'+c.id, I.car, c.desc, st.booked+'/'+c.seats, `${esc(carDate(c)||'')}${c.departAt?' · '+esc(c.departAt):''} · ${d?esc(d.name):'من غير سواق'}`); }).join('')}</div>`}`;
   wireAdmin();
 }
 
@@ -1730,7 +1732,7 @@ function pagePays(){
     <button class="back" onclick="location.hash='#/admin'">${I.chev} لوحة التحكم</button>
     ${adHead('تأكيد طلبات الدفع', all.length?`${all.length} تحويل مستني مراجعتك`:'مفيش تحويلات مستنية', '', '', `<button class="dots" id="payBtn" aria-label="بحث">${I.search}</button>`)}
     <input id="payQ" type="text" ${(pq||paySearchOn)?'':'hidden'} placeholder="ابحث بالاسم أو الرقم" value="${esc(payQ)}">
-    ${list.length===0 ? (fsDown()&&!pq?fsOfflineBlock('التحويلات مش باينة.'):`<div class="empty">${I.wallet}<br>${pq?'مفيش نتيجة.':'مفيش تحويلات مستنية مراجعة.'}</div>`) : list.map(b=>{
+    ${list.length===0 ? (pq?`<div class="empty">${I.wallet}<br>مفيش نتيجة.</div>`:emptyLine('مفيش تحويلات مستنية')) : list.map(b=>{
       const p = findPoint(b.pointId), c = store.cars.find(x=>x.id===b.carId);
       return `<div class="card booking-card"><h4>${avatar(b.phone,b.name,30)}${esc(b.name)} — <span dir="ltr" style="display:inline-block">${esc(b.phone)}</span></h4>
         <div class="bm"><span>${I.pin} ${p?esc(p.name):''}</span><span>${I.car} ${c?esc(c.desc):''}</span><span>${I.wallet} ${b.price} جنيه</span><span>${I.user} ${b.seats||1} كراسي</span><span>${I.clock} ${esc(b.dateText||'')}</span>${b.senderPhone?`<span>حوّل من <b dir="ltr" style="display:inline-block">${esc(b.senderPhone)}</b></span>`:''}${b.ref?`<span>رقم العملية ${esc(b.ref)}</span>`:''}</div>
@@ -1791,7 +1793,7 @@ function pageAcct(ph){
       <div style="display:flex;align-items:flex-start;gap:12px">
         ${avatar(u.phone,u.name,52)}
         <div style="flex:1">
-          <div style="font-size:17px;font-weight:800;color:var(--ink)">${esc(u.name)}${badgeFor(u.phone,u.name)}</div>
+          <div style="font-size:17px;font-weight:800;color:var(--ink)">${esc(u.name)}${vbadge(u)}</div>
           <div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-top:3px" dir="ltr">${esc(u.phone)}</div>
           ${u.email?`<div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-top:2px" dir="ltr">${esc(u.email)}</div>`:''}
           ${u.branch?`<div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-top:2px">${esc(u.branch)}</div>`:''}
@@ -1818,10 +1820,10 @@ function wireAdmin(){
   app.querySelectorAll('[data-acct]').forEach(r=>r.onclick=()=>{ location.hash='#/acct/'+r.dataset.acct; });
   app.querySelectorAll('[data-drv]').forEach(r=>r.onclick=()=>{ location.hash='#/driver/'+r.dataset.drv; });
   app.querySelectorAll('[data-ver]').forEach(b=>b.onclick=e=>{
-    e.stopPropagation(); const ph=b.dataset.ver; const u=store.users.find(x=>x.phone===ph); if(!u) return;
+    e.stopPropagation(); const id=b.dataset.ver; const ukey = x=>(x && (x.uid || x.phone)); const u=store.users.find(x=>ukey(x)===id); if(!u) return;
     const nv = !(u.verified===true);
-    store.users = store.users.map(x=>x.phone===ph?Object.assign({},x,{verified:nv}):x);
-    const dv = store.drivers.find(x=>x.phone===ph);
+    store.users = store.users.map(x=>ukey(x)===id?Object.assign({},x,{verified:nv}):x);
+    const dv = store.drivers.find(x=>u.phone && x.phone===u.phone);
     if(dv) store.drivers = store.drivers.map(x=>x.id===dv.id?Object.assign({},x,{verified:nv}):x);
     route(); toast(nv?'اتحطت العلامة الخضراء':'اتشالت العلامة الخضراء');
   });
@@ -1994,9 +1996,9 @@ function pageSettings(){
     <button class="back" onclick="history.length>1?history.back():location.hash='#/'">${I.chev} رجوع</button>
     <div class="card prof">
       ${ed?`<div class="pe-cover" id="peCover">${u.photo?`<img src="${u.photo}" id="peImg" style="object-position:${esc(u.photoPos||'50% 50%')}">`:''}<span class="pe-cover-lbl">${u.photo?'اسحب لتظبيط الصورة':'اضغط تضيف صورة'}</span><input id="pePhoto" type="file" accept="image/*" hidden></div>`
-      :`<div class="cover"></div><div class="big">${avatar(u.phone,u.name,96)}</div>`}
+      :`<div class="cover"></div>${u.photo?`<div class="big">${avatar(u.phone,u.name,96)}</div>`:''}`}
       ${ed?`<input class="pe-in" id="peName" value="${esc(u.name)}" placeholder="الاسم">`:`<div class="nm">${esc(u.name)}${badgeFor(u.phone,u.name)}</div>`}
-      ${ed?`<input class="pe-in" id="pePhone" type="tel" inputmode="numeric" maxlength="11" value="${esc(u.phone)}" dir="ltr" placeholder="رقم الموبايل">`:`<div class="un">${esc(u.phone||'')}${isAdminUser()?' · الإدارة':''}</div>`}
+      ${ed?`<input class="pe-in" id="pePhone" type="tel" inputmode="numeric" maxlength="11" value="${esc(u.phone)}" dir="ltr" placeholder="رقم الموبايل">`:(u.phone?`<div class="un">${esc(u.phone)}${isAdminUser()?' · الإدارة':''}</div>`:(isAdminUser()?`<div class="un">الإدارة</div>`:''))}
       ${ed?`<input class="pe-in" id="peEmail" type="email" ${gate} value="${esc(email)}" dir="ltr" placeholder="الإيميل">`:(email?`<div class="un" dir="ltr">${esc(email)}</div>`:'')}
       ${ed?`<input class="pe-in" id="peBranch" value="${esc(u.branch||'')}" placeholder="المحطة أو المكان اللي هتركب منه">`:(u.branch?`<div class="un">${esc(u.branch)}</div>`:'')}
       ${ed?'':(()=>{ const mine = store.bookings.filter(b=>b.phone===u.phone && b.status!=='cancelled'); return `<div class="pstats"><div><b>${mine.length}</b><span>حجوزات</span></div><div><b>${mine.filter(b=>b.status==='confirmed').length}</b><span>مؤكدة</span></div></div>`; })()}
@@ -2359,7 +2361,7 @@ route();
 </script>
 <script>
 (function(){
-  var B='96217162';
+  var B='c9f04b7f';
   window.__BUILD = B;
   if(/[?&]b=/.test(location.search)) return;
   try{ if(sessionStorage.getItem('arb_b')===B) return; }catch(e){}

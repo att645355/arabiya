@@ -528,7 +528,7 @@ const vbadge = (d) => {
   const g = 'vbg' + (++__vbN);
   return `<svg class="vb" viewBox="0 0 24 24" role="img" aria-label="موثّق"><title>موثّق</title><defs><linearGradient id="${g}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9ccc3c"/><stop offset="1" stop-color="#4f8a00"/></linearGradient></defs><path d="${VB}" fill="url(#${g})"/><path d="${VC}" fill="#fff"/></svg>`;
 };
-const badgeFor = (phone, name) => { const uu = (store.users||[]).find(x=>(phone && x.phone===phone) || (name && x.name===name)); if(uu && uu.verified===true) return vbadge(uu); const dd = (store.drivers||[]).find(x=>(phone && x.phone===phone) || (name && x.name===name)); return (dd && dd.verified===true) ? vbadge(dd) : ''; };
+const badgeFor = (phone) => { const uu = phone ? (store.users||[]).find(x=>x.phone===phone) : null; if(uu && uu.verified===true) return vbadge(uu); const dd = phone ? (store.drivers||[]).find(x=>x.phone===phone) : null; return (dd && dd.verified===true)?vbadge(dd):''; };
 /* ---------- البيانات — نقاط الانطلاق قائمة بتكبر ---------- */
 const POINTS = [
   {id:'gamalia',  name:'الجمالية',        note:'الزقازيق — منطقة الجمالية'},
@@ -1609,11 +1609,11 @@ const adHead = (title, sub, dotsId, menuHtml, extra) => `
   </div>`;
 const admGuard = () => { if(AUTH_ON){ if(!authReady){ authWait(); return false; } if(!isAdminUser()){ location.hash='#/'; return false; } } return true; };
 function adMenuRow(ph, u, isD){
-  return `<div class="pmenu" id="pm-u:${esc(ph)}" hidden style="left:0;right:auto">${isD ? `<button data-unmk="${esc(ph)}">إلغاء السواق</button>` : `<button data-mk="${esc(ph)}">تعيينه سواق</button>`}<button data-role="${esc(ph)}">${u.role?'تغيير الدور':'تعيينه في دور تاني'}</button>${u.role?`<button data-unrole="${esc(ph)}">إلغاء الدور</button>`:''}<button data-ver="${esc(ph)}">${u.verified===true?'شيل العلامة الخضراء':'توثيقه بالعلامة الخضراء'}</button><button data-deluser="${esc(ph)}">امسح المستخدم</button></div>`;
+  return `<div class="pmenu" id="pm-u:${esc(ph)}" hidden style="left:0;right:auto">${isD ? `<button data-unmk="${esc(ph)}">إلغاء السواق</button>` : `<button data-mk="${esc(ph)}">تعيينه سواق</button>`}<button data-role="${esc(ph)}">${u.role?'تغيير الدور':'تعيينه في دور تاني'}</button>${u.role?`<button data-unrole="${esc(ph)}">إلغاء الدور</button>`:''}<button data-ver="${esc(u.uid||ph)}">${u.verified===true?'شيل العلامة الخضراء':'توثيقه بالعلامة الخضراء'}</button><button data-deluser="${esc(ph)}">امسح المستخدم</button></div>`;
 }
 function adUserRow(u, drivers){
   const isD = drivers.some(d=>d.phone===u.phone);
-  return `<div class="kv" style="align-items:center;position:relative;cursor:pointer" data-acct="${esc(u.phone)}"><span class="k" style="color:var(--ink)">${avatar(u.phone,u.name,26)}${esc(u.name)}${badgeFor(u.phone,u.name)}${u.role?` <small style="background:var(--bg2,#eef1f6);border-radius:8px;padding:1px 7px">${esc(u.role)}</small>`:''} <small style="direction:ltr;display:inline-block;color:var(--muted)">${esc(u.phone)}</small></span><button class="dots" data-dots="u:${esc(u.phone)}" aria-label="خيارات">${I.dots}</button>${adMenuRow(u.phone,u,isD)}</div>`;
+  return `<div class="kv" style="align-items:center;position:relative;cursor:pointer" data-acct="${esc(u.phone)}"><span class="k" style="color:var(--ink)">${avatar(u.phone,u.name,26)}${esc(u.name)}${vbadge(u)}${u.role?` <small style="background:var(--bg2,#eef1f6);border-radius:8px;padding:1px 7px">${esc(u.role)}</small>`:''} <small style="direction:ltr;display:inline-block;color:var(--muted)">${esc(u.phone)}</small></span><button class="dots" data-dots="u:${esc(u.phone)}" aria-label="خيارات">${I.dots}</button>${adMenuRow(u.phone,u,isD)}</div>`;
 }
 function pageAdmin(){
   if(!admGuard()) return;
@@ -1793,7 +1793,7 @@ function pageAcct(ph){
       <div style="display:flex;align-items:flex-start;gap:12px">
         ${avatar(u.phone,u.name,52)}
         <div style="flex:1">
-          <div style="font-size:17px;font-weight:800;color:var(--ink)">${esc(u.name)}${badgeFor(u.phone,u.name)}</div>
+          <div style="font-size:17px;font-weight:800;color:var(--ink)">${esc(u.name)}${vbadge(u)}</div>
           <div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-top:3px" dir="ltr">${esc(u.phone)}</div>
           ${u.email?`<div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-top:2px" dir="ltr">${esc(u.email)}</div>`:''}
           ${u.branch?`<div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-top:2px">${esc(u.branch)}</div>`:''}
@@ -1820,10 +1820,10 @@ function wireAdmin(){
   app.querySelectorAll('[data-acct]').forEach(r=>r.onclick=()=>{ location.hash='#/acct/'+r.dataset.acct; });
   app.querySelectorAll('[data-drv]').forEach(r=>r.onclick=()=>{ location.hash='#/driver/'+r.dataset.drv; });
   app.querySelectorAll('[data-ver]').forEach(b=>b.onclick=e=>{
-    e.stopPropagation(); const ph=b.dataset.ver; const u=store.users.find(x=>x.phone===ph); if(!u) return;
+    e.stopPropagation(); const id=b.dataset.ver; const ukey = x=>(x && (x.uid || x.phone)); const u=store.users.find(x=>ukey(x)===id); if(!u) return;
     const nv = !(u.verified===true);
-    store.users = store.users.map(x=>x.phone===ph?Object.assign({},x,{verified:nv}):x);
-    const dv = store.drivers.find(x=>x.phone===ph);
+    store.users = store.users.map(x=>ukey(x)===id?Object.assign({},x,{verified:nv}):x);
+    const dv = store.drivers.find(x=>u.phone && x.phone===u.phone);
     if(dv) store.drivers = store.drivers.map(x=>x.id===dv.id?Object.assign({},x,{verified:nv}):x);
     route(); toast(nv?'اتحطت العلامة الخضراء':'اتشالت العلامة الخضراء');
   });
@@ -2361,7 +2361,7 @@ route();
 </script>
 <script>
 (function(){
-  var B='d2883fb6';
+  var B='c9f04b7f';
   window.__BUILD = B;
   if(/[?&]b=/.test(location.search)) return;
   try{ if(sessionStorage.getItem('arb_b')===B) return; }catch(e){}

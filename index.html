@@ -935,7 +935,7 @@ function pageDrv(id){
     <button class="back" onclick="history.length>1?history.back():location.hash='#/'">${I.chev} رجوع</button>
     <div class="card prof">
       <div class="cover"></div>
-      <div class="big">${avatar(d.phone,d.name,96)}</div>
+      ${photoOf(d.phone,d.name)?`<div class="big">${avatar(d.phone,d.name,96)}</div>`:''}
       <div class="nm">${esc(d.name)}${vbadge(d)}</div>
       <div class="un">سواق العربية</div>
       <div class="drv-rate">${rt?ratingText(rt)+' <span>تقييم الركاب</span>':'<span>لسه مفيش تقييمات</span>'}</div>
@@ -1438,7 +1438,8 @@ function photoOf(phone, name){ const us = store.users||[], ds = store.drivers||[
 function avatar(phone, name, sz){
   sz = sz||26; const ph = photoOf(phone, name);
   const st = `width:${sz}px;height:${sz}px;border-radius:50%;flex:none;vertical-align:middle;margin-inline-end:6px;display:inline-flex;align-items:center;justify-content:center;overflow:hidden;background:#e9e5da;color:#17233b;font-weight:800;font-size:${Math.round(sz*0.46)}px`;
-  return ph ? `<img src="${ph}" alt="" style="${st};object-fit:cover">` : `<span style="${st}">${esc((name||'').trim().charAt(0))}</span>`;
+  if(!ph) return '';
+  return `<img src="${ph}" alt="" style="${st};object-fit:cover">`;
 }
 function readPhoto(file){
   return new Promise(res=>{
@@ -2361,7 +2362,7 @@ route();
 </script>
 <script>
 (function(){
-  var B='c9f04b7f';
+  var B='33c25331';
   window.__BUILD = B;
   if(/[?&]b=/.test(location.search)) return;
   try{ if(sessionStorage.getItem('arb_b')===B) return; }catch(e){}

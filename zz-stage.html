@@ -1434,9 +1434,9 @@ function pageAdminLogin(){
 }
 
 /* ---------- صورة الحساب (اختيارية) ---------- */
-function photoOf(phone){ const u = store.users.find(x=>x.phone===phone) || store.drivers.find(x=>x.phone===phone); return u && u.photo ? u.photo : ''; }
+function photoOf(phone, name){ const us = store.users||[], ds = store.drivers||[]; const u = (phone ? us.find(x=>x.phone===phone) : null) || (name ? us.find(x=>x.name===name) : null) || (phone ? ds.find(x=>x.phone===phone) : null); return u && u.photo ? u.photo : ''; }
 function avatar(phone, name, sz){
-  sz = sz||26; const ph = photoOf(phone);
+  sz = sz||26; const ph = photoOf(phone, name);
   const st = `width:${sz}px;height:${sz}px;border-radius:50%;flex:none;vertical-align:middle;margin-inline-end:6px;display:inline-flex;align-items:center;justify-content:center;overflow:hidden;background:#e9e5da;color:#17233b;font-weight:800;font-size:${Math.round(sz*0.46)}px`;
   return ph ? `<img src="${ph}" alt="" style="${st};object-fit:cover">` : `<span style="${st}">${esc((name||'').trim().charAt(0))}</span>`;
 }
@@ -1996,9 +1996,9 @@ function pageSettings(){
     <button class="back" onclick="history.length>1?history.back():location.hash='#/'">${I.chev} رجوع</button>
     <div class="card prof">
       ${ed?`<div class="pe-cover" id="peCover">${u.photo?`<img src="${u.photo}" id="peImg" style="object-position:${esc(u.photoPos||'50% 50%')}">`:''}<span class="pe-cover-lbl">${u.photo?'اسحب لتظبيط الصورة':'اضغط تضيف صورة'}</span><input id="pePhoto" type="file" accept="image/*" hidden></div>`
-      :`<div class="cover"></div><div class="big">${avatar(u.phone,u.name,96)}</div>`}
+      :`<div class="cover"></div>${u.photo?`<div class="big">${avatar(u.phone,u.name,96)}</div>`:''}`}
       ${ed?`<input class="pe-in" id="peName" value="${esc(u.name)}" placeholder="الاسم">`:`<div class="nm">${esc(u.name)}${badgeFor(u.phone,u.name)}</div>`}
-      ${ed?`<input class="pe-in" id="pePhone" type="tel" inputmode="numeric" maxlength="11" value="${esc(u.phone)}" dir="ltr" placeholder="رقم الموبايل">`:`<div class="un">${esc(u.phone||'')}${isAdminUser()?' · الإدارة':''}</div>`}
+      ${ed?`<input class="pe-in" id="pePhone" type="tel" inputmode="numeric" maxlength="11" value="${esc(u.phone)}" dir="ltr" placeholder="رقم الموبايل">`:(u.phone?`<div class="un">${esc(u.phone)}${isAdminUser()?' · الإدارة':''}</div>`:(isAdminUser()?`<div class="un">الإدارة</div>`:''))}
       ${ed?`<input class="pe-in" id="peEmail" type="email" ${gate} value="${esc(email)}" dir="ltr" placeholder="الإيميل">`:(email?`<div class="un" dir="ltr">${esc(email)}</div>`:'')}
       ${ed?`<input class="pe-in" id="peBranch" value="${esc(u.branch||'')}" placeholder="المحطة أو المكان اللي هتركب منه">`:(u.branch?`<div class="un">${esc(u.branch)}</div>`:'')}
       ${ed?'':(()=>{ const mine = store.bookings.filter(b=>b.phone===u.phone && b.status!=='cancelled'); return `<div class="pstats"><div><b>${mine.length}</b><span>حجوزات</span></div><div><b>${mine.filter(b=>b.status==='confirmed').length}</b><span>مؤكدة</span></div></div>`; })()}
@@ -2361,7 +2361,7 @@ route();
 </script>
 <script>
 (function(){
-  var B='475ddce9';
+  var B='d2883fb6';
   window.__BUILD = B;
   if(/[?&]b=/.test(location.search)) return;
   try{ if(sessionStorage.getItem('arb_b')===B) return; }catch(e){}

@@ -274,6 +274,9 @@ body.hascta .nav{display:none}
 .prof .cover{height:84px;border-radius:12px;background:linear-gradient(135deg,#17233b,#1d4ed8);margin:0 0 0}
 .prof .big{width:96px;height:96px;border-radius:50%;margin:-48px auto 8px;border:4px solid #fff;box-shadow:0 0 0 3px #fff;overflow:hidden;background:#fff}
 .prof .big>*{width:100%!important;height:100%!important;font-size:42px}
+.prof .cover.ph{background:#efe9dc}
+.prof .big.ph{background:#e9e5da}
+.avph{width:52px;height:52px;border-radius:50%;flex:none;background:#f2eee3;display:inline-block}
 .prof .nm{font-size:18px;font-weight:800;color:var(--ink)}
 .prof .un{direction:ltr;unicode-bidi:embed;color:var(--muted);font-size:14px;margin-top:2px}
 .prof .ei{position:absolute;top:96px;left:12px;width:38px;height:38px;border-radius:50%;border:1.5px solid var(--line);background:#fff;color:var(--brand);display:flex;align-items:center;justify-content:center;cursor:pointer}
@@ -934,7 +937,8 @@ function pageDrv(id){
   app.innerHTML = `
     <button class="back" onclick="history.length>1?history.back():location.hash='#/'">${I.chev} رجوع</button>
     <div class="card prof">
-      ${photoOf(d.phone,d.name)?`<div class="cover"></div><div class="big">${avatar(d.phone,d.name,96)}</div>`:''}
+      <div class="cover${photoOf(d.phone,d.name)?'':' ph'}"></div>
+      ${photoOf(d.phone,d.name)?`<div class="big">${avatar(d.phone,d.name,96)}</div>`:`<div class="big ph"></div>`}
       <div class="nm">${esc(d.name)}${vbadge(d)}</div>
       <div class="un">سواق العربية</div>
       <div class="drv-rate">${rt?ratingText(rt)+' <span>تقييم الركاب</span>':'<span>لسه مفيش تقييمات</span>'}</div>
@@ -1791,7 +1795,7 @@ function pageAcct(ph){
     <button class="back" onclick="location.hash='#/accounts'">${I.chev} الحسابات</button>
     <div class="card" style="position:relative">
       <div style="display:flex;align-items:flex-start;gap:12px">
-        ${avatar(u.phone,u.name,52)}
+        ${avatar(u.phone,u.name,52)||'<span class="avph"></span>'}
         <div style="flex:1">
           <div style="font-size:17px;font-weight:800;color:var(--ink)">${esc(u.name)}${vbadge(u)}</div>
           <div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-top:3px" dir="ltr">${esc(u.phone)}</div>
@@ -1996,7 +2000,7 @@ function pageSettings(){
     <button class="back" onclick="history.length>1?history.back():location.hash='#/'">${I.chev} رجوع</button>
     <div class="card prof">
       ${ed?`<div class="pe-cover" id="peCover">${u.photo?`<img src="${u.photo}" id="peImg" style="object-position:${esc(u.photoPos||'50% 50%')}">`:''}<span class="pe-cover-lbl">${u.photo?'اسحب لتظبيط الصورة':'اضغط تضيف صورة'}</span><input id="pePhoto" type="file" accept="image/*" hidden></div>`
-      :(u.photo?`<div class="cover"></div><div class="big">${avatar(u.phone,u.name,96)}</div>`:'')}
+      :`<div class="cover${u.photo?'':' ph'}"></div>${u.photo?`<div class="big">${avatar(u.phone,u.name,96)}</div>`:`<div class="big ph"></div>`}`}
       ${ed?`<input class="pe-in" id="peName" value="${esc(u.name)}" placeholder="الاسم">`:`<div class="nm">${esc(u.name)}${badgeFor(u.phone,u.name)}</div>`}
       ${ed?`<input class="pe-in" id="pePhone" type="tel" inputmode="numeric" maxlength="11" value="${esc(u.phone)}" dir="ltr" placeholder="رقم الموبايل">`:(u.phone?`<div class="un">${esc(u.phone)}${isAdminUser()?' · الإدارة':''}</div>`:(isAdminUser()?`<div class="un">الإدارة</div>`:''))}
       ${ed?`<input class="pe-in" id="peEmail" type="email" ${gate} value="${esc(email)}" dir="ltr" placeholder="الإيميل">`:(email?`<div class="un" dir="ltr">${esc(email)}</div>`:'')}
@@ -2361,7 +2365,7 @@ route();
 </script>
 <script>
 (function(){
-  var B='f2347d0c';
+  var B='a88a3538';
   window.__BUILD = B;
   if(/[?&]b=/.test(location.search)) return;
   try{ if(sessionStorage.getItem('arb_b')===B) return; }catch(e){}

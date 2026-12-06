@@ -571,7 +571,28 @@ setInterval(()=>{
   const show = fsDown() ? 1 : 0;
   if(show !== FS_SHOWN){ FS_SHOWN = show; try{ route(); }catch(x){} }
 }, 4000);
-window.__FSDBG = () => ({ ok:FS_OK, down:FS_DOWN, shown:FS_SHOWN, fdown:fsDown() });
+setInterval(async ()=>{
+  if(FS_DOWN || fsProbeBusy) return;
+  if((MEM.cars||[]).length) return;
+  fsProbeBusy = 1;
+  const has = await fsProbe();
+  fsProbeBusy = 0;
+  if(has === true){ FS_DOWN = Date.now(); FS_SHOWN = 0; try{ route(); }catch(x){} }
+}, 9000);
+window.__FSDBG = () => ({ ok:FS_OK, down:FS_DOWN, shown:FS_SHOWN, fdown:fsDown(), cars:(MEM.cars||[]).length });
+let fsProbeBusy = 0;
+async function fsProbe(){
+  try{
+    const u = authUser || (fbAuth && fbAuth.currentUser);
+    if(!u) return null;
+    const tok = await u.getIdToken();
+    const pid = firebase.app('arabiya').options.projectId;
+    const r = await fetch('https://firestore.googleapis.com/v1/projects/'+pid+'/databases/(default)/documents/ar_cars?pageSize=1',{headers:{Authorization:'Bearer '+tok}});
+    if(r.status !== 200) return null;
+    const j = await r.json();
+    return (j.documents||[]).length > 0;
+  }catch(e){ return null; }
+}
 const FS_BOOT = Date.now();
 setTimeout(function(){ if(!FS_OK){ FS_DOWN = FS_DOWN || Date.now(); FS_SHOWN = 0; try{ route(); }catch(x){} } }, 8000);
 document.addEventListener('click', function(e){
@@ -2318,7 +2339,7 @@ route();
 </script>
 <script>
 (function(){
-  var B='79219b2a';
+  var B='e0644c01';
   window.__BUILD = B;
   if(/[?&]b=/.test(location.search)) return;
   try{ if(sessionStorage.getItem('arb_b')===B) return; }catch(e){}

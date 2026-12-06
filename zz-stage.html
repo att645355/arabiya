@@ -580,7 +580,12 @@ setInterval(async ()=>{
   if(has === true){ FS_DOWN = Date.now(); FS_SHOWN = 0; try{ route(); }catch(x){} }
 }, 9000);
 window.__FSDBG = () => ({ ok:FS_OK, down:FS_DOWN, shown:FS_SHOWN, fdown:fsDown(), cars:(MEM.cars||[]).length });
-let fsProbeBusy = 0;
+let fsProbeBusy = 0, FS_PROBE_HIT = 0;
+function fsKickProbe(){
+  if(FS_PROBE_HIT || fsProbeBusy || FS_DOWN) return;
+  fsProbeBusy = 1;
+  fsProbe().then(h=>{ fsProbeBusy = 0; if(h === true){ FS_PROBE_HIT = Date.now(); FS_DOWN = FS_DOWN || Date.now(); FS_SHOWN = 0; try{ route(); }catch(x){} } });
+}
 async function fsProbe(){
   try{
     const u = authUser || (fbAuth && fbAuth.currentUser);
@@ -697,7 +702,7 @@ function pagePoints(){
   app.innerHTML = `
     <div class="hero-card"><div class="hc-txt"><small>العربية</small><h2>رايح شبين الكوم؟<br><em>احجز كرسيك من بدري</em></h2><p>اختار عربيتك واحجز كرسيك.</p></div><div class="hc-ico">${I.car}</div></div>
     <h3 class="sec-h">العربيات المتاحة</h3>
-    ${cars.length===0?(fsDown()?fsOfflineBlock('عربيات النهاردة مش باينة.'):`<div class="empty">${I.car}<br>لسه مفيش عربيات متاحة دلوقتي.<br>الإدارة بتضيف عربيات جديدة على مدار الأسبوع.</div>`):`
+    ${cars.length===0?((fsDown()||FS_PROBE_HIT)?fsOfflineBlock('عربيات النهاردة مش باينة.'):`<div class="empty">${I.car}<br>لسه مفيش عربيات متاحة دلوقتي.<br>الإدارة بتضيف عربيات جديدة على مدار الأسبوع.</div>`):`
     <div class="cars-row">${cars.map(c=>{
       const p = findPoint(c.pointId), st = carStats(c), left = seatsLeft(c), full = left<=0;
       const d = store.drivers.find(x=>x.id===c.driverId) || (c.driverName ? {id:c.driverId, name:c.driverName, phone:''} : null);
@@ -874,7 +879,7 @@ function wireCarEdit(cid){
 function pageCar(cid){
   const c = store.cars.find(x=>x.id===cid);
   if(!c){
-    app.innerHTML = (fsDown()?fsOfflineBlock('بيانات العربية مش باينة.'):`<div class="empty">${I.car}<br>\u0627\u0644\u0639\u0631\u0628\u064a\u0629 \u062f\u064a \u0645\u0634 \u0645\u0648\u062c\u0648\u062f\u0629 \u0639\u0644\u0649 \u0627\u0644\u062c\u0647\u0627\u0632 \u062f\u0647.<br>\u0627\u0637\u0644\u0628 \u0644\u064a\u0646\u0643 \u062c\u062f\u064a\u062f \u0623\u0648 \u0627\u0631\u062c\u0639 \u0644\u0644\u0631\u0626\u064a\u0633\u064a\u0629.</div><button class="btn ghost" onclick="location.hash='#/'">\u0627\u0644\u0631\u0626\u064a\u0633\u064a\u0629</button>`);
+    app.innerHTML = ((fsDown()||FS_PROBE_HIT)?fsOfflineBlock('بيانات العربية مش باينة.'):`<div class="empty">${I.car}<br>\u0627\u0644\u0639\u0631\u0628\u064a\u0629 \u062f\u064a \u0645\u0634 \u0645\u0648\u062c\u0648\u062f\u0629 \u0639\u0644\u0649 \u0627\u0644\u062c\u0647\u0627\u0632 \u062f\u0647.<br>\u0627\u0637\u0644\u0628 \u0644\u064a\u0646\u0643 \u062c\u062f\u064a\u062f \u0623\u0648 \u0627\u0631\u062c\u0639 \u0644\u0644\u0631\u0626\u064a\u0633\u064a\u0629.</div><button class="btn ghost" onclick="location.hash='#/'">\u0627\u0644\u0631\u0626\u064a\u0633\u064a\u0629</button>`);
     return;
   }
   const p = findPoint(c.pointId), d = store.drivers.find(x=>x.id===c.driverId) || (c.driverName ? {id:c.driverId, name:c.driverName, phone:''} : null);
@@ -1627,7 +1632,7 @@ function pageReqs(){
   app.innerHTML = `
     <button class="back" onclick="location.hash='#/admin'">${I.chev} لوحة التحكم</button>
     ${adHead('طلبات الحجز', list.length?`${list.length} طلب مستني قرارك`:'مفيش طلبات دلوقتي', 'rqDots', `<div class="pmenu" id="rqMenu" hidden style="left:0;right:auto"><button id="rqClear">مسح كل الطلبات</button></div>`)}
-    ${list.length===0 ? (fsDown()?fsOfflineBlock('طلبات الحجز مش باينة.'):`<div class="empty">${I.ticket}<br>مفيش طلبات حجز مستنية.</div>`) : list.map(b=>{
+    ${list.length===0 ? ((fsDown()||FS_PROBE_HIT)?fsOfflineBlock('طلبات الحجز مش باينة.'):`<div class="empty">${I.ticket}<br>مفيش طلبات حجز مستنية.</div>`) : list.map(b=>{
       const c = store.cars.find(x=>x.id===b.carId), p = findPoint(b.pointId), d = c ? store.drivers.find(x=>x.id===c.driverId) : null;
       return `<div class="card booking-card">
         <h4>${avatar(b.phone,b.name,30)}${esc(b.name)} — <span dir="ltr" style="display:inline-block">${esc(b.phone)}</span></h4>
@@ -1682,7 +1687,7 @@ function pageDrivers(){
     ${adHead('السواقين', `${store.drivers.length} سواق`, '', '', `<button class="dots" id="drvSearchBtn" aria-label="بحث">${I.search}</button>`)}
     <input id="dSearch" type="text" ${(q||drvSearchOn)?'':'hidden'} placeholder="ابحث بالاسم أو الرقم" value="${esc(drvQ)}">
     ${q && !list.length ? `<p class="sub" style="margin-top:10px">مفيش سواق بالاسم ده.</p>` : ''}
-    ${list.length===0 ? (fsDown()?fsOfflineBlock('السواقين مش باينين.'):`<div class="empty">${I.steer}<br>لسه مفيش سواقين.</div>`) : `<div class="ad-list">${list.map(d=>{
+    ${list.length===0 ? ((fsDown()||FS_PROBE_HIT)?fsOfflineBlock('السواقين مش باينين.'):`<div class="empty">${I.steer}<br>لسه مفيش سواقين.</div>`) : `<div class="ad-list">${list.map(d=>{
       const mine = store.cars.filter(c=>c.driverId===d.id);
       return `<div class="kv" style="align-items:center;position:relative;cursor:pointer" data-drv="${esc(d.id)}"><span class="k" style="color:var(--ink)">${avatar(d.phone,d.name,26)}${esc(d.name)}${vbadge(d)} <small style="direction:ltr;display:inline-block;color:var(--muted)">${esc(d.phone)}</small>${mine.length?` <small style="color:var(--muted)">· ${mine.length} عربية</small>`:''}</span><button class="dots" data-dots="d:${esc(d.id)}" aria-label="خيارات">${I.dots}</button>
         <div class="pmenu" id="pm-d:${esc(d.id)}" hidden style="left:0;right:auto"><button data-dver="${esc(d.id)}">${d.verified===false?'توثيقه بالعلامة الخضراء':'شيل العلامة الخضراء'}</button><button data-go="#/driver/${esc(d.id)}">صفحة السواق</button><button data-deldrv="${esc(d.id)}">امسح السواق</button></div></div>`;
@@ -1699,7 +1704,7 @@ function pageCars(){
   app.innerHTML = `
     <button class="back" onclick="location.hash='#/admin'">${I.chev} لوحة التحكم</button>
     ${adHead('العربيات', `${cars.length} عربية على الخط`)}
-    ${cars.length===0 ? (fsDown()?fsOfflineBlock('العربيات مش باينة.'):`<div class="empty">${I.car}<br>مفيش عربيات لسه.</div>`) : `<div class="ad-list">${cars.map(c=>{ const st=carStats(c), d=store.drivers.find(x=>x.id===c.driverId); return adRow('#/car/'+c.id, I.car, c.desc, st.booked+'/'+c.seats, `${esc(carDate(c)||'')}${c.departAt?' · '+esc(c.departAt):''} · ${d?esc(d.name):'من غير سواق'}`); }).join('')}</div>`}`;
+    ${cars.length===0 ? ((fsDown()||FS_PROBE_HIT)?fsOfflineBlock('العربيات مش باينة.'):`<div class="empty">${I.car}<br>مفيش عربيات لسه.</div>`) : `<div class="ad-list">${cars.map(c=>{ const st=carStats(c), d=store.drivers.find(x=>x.id===c.driverId); return adRow('#/car/'+c.id, I.car, c.desc, st.booked+'/'+c.seats, `${esc(carDate(c)||'')}${c.departAt?' · '+esc(c.departAt):''} · ${d?esc(d.name):'من غير سواق'}`); }).join('')}</div>`}`;
   wireAdmin();
 }
 
@@ -2218,6 +2223,7 @@ function updateNav(){
 }
 
 function route(){
+  setTimeout(fsKickProbe, 1200);
   const h = location.hash.replace(/^#\/?/,'');
   const seg = h.split('/').filter(Boolean);
   window.__fullv = 0;
@@ -2339,7 +2345,7 @@ route();
 </script>
 <script>
 (function(){
-  var B='e0644c01';
+  var B='4d5f4d5d';
   window.__BUILD = B;
   if(/[?&]b=/.test(location.search)) return;
   try{ if(sessionStorage.getItem('arb_b')===B) return; }catch(e){}

@@ -199,6 +199,7 @@ svg.vb{width:15px!important;height:15px!important;flex:none;vertical-align:-2px;
 .booking-card .actions{display:flex;gap:8px;margin-top:10px;align-items:center}
 .booking-card .actions .btn{padding:9px;font-size:13.5px;border-radius:10px}
 .linkbtn{background:none;border:none;color:var(--danger);font:inherit;font-size:13px;font-weight:700;cursor:pointer;padding:9px 4px}
+.linkbtn svg{width:15px;height:15px;vertical-align:-3px;margin-inline-end:4px;flex:0 0 auto}
 .toast{
   position:fixed;bottom:110px;inset-inline:0;margin:0 auto;width:fit-content;max-width:80%;
   background:var(--ink);color:#fff;font-size:13px;font-weight:700;
@@ -609,6 +610,7 @@ document.addEventListener('click', function(e){
   FS_DOWN = 0;
   setTimeout(function(){ try{ location.reload(); }catch(x){} }, 900);
 });
+const bcode = id => 'SH-'+String(Math.abs([...String(id)].reduce((a,ch)=>a*33+ch.charCodeAt(0),7))%90000+10000);
 const seatPart = b => { const car = b ? (MEM.cars||[]).find(x=>x.id===b.carId) : null; const unpaid = !!(car && car.payMode==='now' && b.status==='draft'); const act = !!b && b.status!=='cancelled' && b.status!=='rejected' && !unpaid; const n = Math.max(1, Number(b && b.seats) || 1); return {booked: act?n:0, paid: (b && b.status==='confirmed')?n:0}; };
 function listAccess(name){ return AUTH_ON ? cp(MEM[name]) : lsGet(name,'[]'); }
 function listSave(name, next){
@@ -862,10 +864,10 @@ function wireCarEdit(cid){
   const c = store.cars.find(x=>x.id===cid); if(!c) return;
   const aeSave = document.getElementById('aeSave'); if(!aeSave) return;
   aeSave.onclick = ()=>{
-    const g = id=>document.getElementById(id).value.trim();
+    const g = id=>{ const el=document.getElementById(id); return el ? String(el.value||'').trim() : ''; };
     const name=g('aeName'), time=g('aeTime'), conf=g('aeConf'), date=g('aeDate'), drv=g('aeDriver');
     const seats=parseInt(g('aeSeats'),10), pgo=parseInt(g('aeGo'),10), pback=parseInt(g('aeBack'),10), pround=parseInt(g('aeRound'),10);
-    let ok=true; const mark=(id,bad)=>{ document.getElementById(id).classList.toggle('err',bad); if(bad) ok=false; };
+    let ok=true; const mark=(id,bad)=>{ const el=document.getElementById(id); if(!el) return; el.classList.toggle('err',bad); if(bad) ok=false; };
     mark('aeName', name.length<2); mark('aeTime', !time); mark('aeConf', c.payMode!=='now' && !conf); mark('aeDate', !date);
     const maxS = parseInt(g('aeMax'),10) || 2;
     mark('aeSeats', !(seats>0) || seats<carStats(c).booked); mark('aeMax', !(maxS>0) || maxS>seats); const et=tripsOf(c); mark('aeGo', et.includes('go') && !(pgo>0)); mark('aeBack', et.includes('back') && !(pback>0)); mark('aeRound', et.includes('round') && !(pround>0));
@@ -1238,7 +1240,7 @@ function pageDone(id){
       <div class="done-ic">${I.check}</div>
       <h2 class="title">تمام يا ${esc(b.name)}، حجزك اتأكد</h2>
       <p class="sub" style="margin-bottom:0">ورّي الكود ده للكابتن لما تركب</p>
-      <div class="code">${b.code||id}</div>
+      <div class="code">${b.code||bcode(id)}</div>
     </div>
     <div class="card">
       <div class="kv"><span class="k">اليوم والتاريخ</span><span class="v">${b.dateText}</span></div>
@@ -1566,6 +1568,7 @@ function pageBookings(){
         ${liveCard(b)}
         <div class="actions">
           ${(b.status==='draft'||b.status==='rejected') ? `<button class="pay-cta" onclick="location.hash='#/pay/${b.id}'"><span class="pc-ic">${I.wallet}</span><span class="pc-tx">${b.status==='rejected'?'ارفع تحويل جديد':'ادفع دلوقتي'}<small>${b.price?b.price+' جنيه':'عشان الحجز يتأكد'}</small></span></button>` : ''}
+          ${b.status==='confirmed'?`<button class="linkbtn" data-ticket="${b.id}">${I.ticket} كود الركوب: ${bcode(b.id)}</button>`:''}
           ${canCancel(b)?`<button class="linkbtn" data-cancel="${b.id}">إلغاء</button>`:''}
         </div>
       </div>`;
@@ -1580,6 +1583,7 @@ function pageBookings(){
       pageBookings(); toast('شكرا على تقييمك');
     };
   });
+  app.querySelectorAll('[data-ticket]').forEach(b=>{ b.onclick = ()=>{ location.hash='#/done/'+b.dataset.ticket; }; });
   app.querySelectorAll('[data-cancel]').forEach(b=>{
     b.onclick = ()=>{
       const list = store.bookings;
@@ -2345,10 +2349,10 @@ function pageNewCar(){
   const syncPay = ()=>{ document.getElementById('ncConfW').style.display = ncPay==='now' ? 'none' : ''; document.getElementById('ncConf').classList.remove('err'); };
   app.querySelectorAll('#ncPay .chip').forEach(ch=>ch.onclick=()=>{ ncPay = ch.dataset.pay; syncPay(); app.querySelectorAll('#ncPay .chip').forEach(x=>x.classList.toggle('on', x===ch)); });
   document.getElementById('ncSave').onclick = async ()=>{
-    const g = id=>document.getElementById(id).value.trim();
+    const g = id=>{ const el=document.getElementById(id); return el ? String(el.value||'').trim() : ''; };
     const name=g('ncName'), time=g('ncTime'), conf=g('ncConf'), date=g('ncDate'), drv=g('ncDriver');
     const seats=parseInt(g('ncSeats'),10), pgo=parseInt(g('ncGo'),10), pback=parseInt(g('ncBack'),10), pround=parseInt(g('ncRound'),10);
-    let ok=true; const mark=(id,bad)=>{ document.getElementById(id).classList.toggle('err',bad); if(bad) ok=false; };
+    let ok=true; const mark=(id,bad)=>{ const el=document.getElementById(id); if(!el) return; el.classList.toggle('err',bad); if(bad) ok=false; };
     mark('ncName', name.length<2); mark('ncTime', !time); mark('ncConf', ncPay!=='now' && !conf); mark('ncDate', !date); 
     const nt=tripsOf({tripMode:ncTrip}); mark('ncSeats', !(seats>0)); mark('ncGo', nt.includes('go') && !(pgo>0)); mark('ncBack', nt.includes('back') && !(pback>0)); mark('ncRound', nt.includes('round') && !(pround>0));
     if(!ok){ toast('كمّل الخانات الحمرا الأول'); const bad=document.querySelector('.err'); if(bad) bad.scrollIntoView({behavior:'smooth',block:'center'}); return; }
@@ -2368,7 +2372,7 @@ route();
 </script>
 <script>
 (function(){
-  var B='afde96d6';
+  var B='0c8f3930';
   window.__BUILD = B;
   if(/[?&]b=/.test(location.search)) return;
   try{ if(sessionStorage.getItem('arb_b')===B) return; }catch(e){}

@@ -613,6 +613,13 @@ document.addEventListener('click', function(e){
 const bcode = id => 'SH-'+String(Math.abs([...String(id)].reduce((a,ch)=>a*33+ch.charCodeAt(0),7))%90000+10000);
 const seatPart = b => { const car = b ? (MEM.cars||[]).find(x=>x.id===b.carId) : null; const unpaid = !!(car && car.payMode==='now' && b.status==='draft'); const act = !!b && b.status!=='cancelled' && b.status!=='rejected' && !unpaid; const n = Math.max(1, Number(b && b.seats) || 1); return {booked: act?n:0, paid: (b && b.status==='confirmed')?n:0}; };
 function listAccess(name){ return AUTH_ON ? cp(MEM[name]) : lsGet(name,'[]'); }
+function recountSeats(cid, list){
+  if(!AUTH_ON || !isAdminUser() || !fdb) return;
+  const rows = (list || MEM.bookings || []).filter(b=>b && String(b.carId)===String(cid));
+  const booked = rows.reduce((n,b)=>n+seatPart(b).booked,0);
+  const paid = rows.reduce((n,b)=>n+seatPart(b).paid,0);
+  fdb.collection('ar_seats').doc(String(cid)).set({booked, paid},{merge:true}).catch(fsErr);
+}
 function listSave(name, next){
   if(!AUTH_ON){ localStorage.setItem('arabiya_'+name, JSON.stringify(next)); return; }
   const key = KEYF[name] || 'id', prev = MEM[name];
@@ -630,7 +637,8 @@ function listSave(name, next){
   });
   /* الحذف بقى صريح بس عن طريق delDoc(name,id) — أي حفظ لقايمة مش بيمسح دوكات تانية */
   if(name==='bookings'){
-    Object.entries(seatDelta).forEach(([cid,d])=>{ if(d.booked||d.paid){ const F=firebase.firestore.FieldValue; fdb.collection('ar_seats').doc(cid).set({booked:F.increment(d.booked), paid:F.increment(d.paid)},{merge:true}).catch(fsErr); } });
+    if(AUTH_ON && isAdminUser()){ Object.keys(seatDelta).forEach(cid=>recountSeats(cid, next)); }
+    else Object.entries(seatDelta).forEach(([cid,d])=>{ if(d.booked||d.paid){ const F=firebase.firestore.FieldValue; fdb.collection('ar_seats').doc(cid).set({booked:F.increment(d.booked), paid:F.increment(d.paid)},{merge:true}).catch(fsErr); } });
   }
   MEM[name] = next;
 }
@@ -643,6 +651,7 @@ function delDoc(name, id){
     if(p.booked || p.paid){ const F = firebase.firestore.FieldValue; fdb.collection('ar_seats').doc(String(cur.carId)).set({booked:F.increment(-p.booked), paid:F.increment(-p.paid)},{merge:true}).catch(fsErr); }
   }
   fdb.collection(COLL[name]).doc(String(id)).delete().catch(fsErr);
+  if(name==='bookings' && cur && cur.carId && AUTH_ON && isAdminUser()) setTimeout(()=>recountSeats(cur.carId, MEM.bookings||[]), 1500);
 }
 async function saveMyProfile(uid, me){
   if(!uid) return false;
@@ -1009,7 +1018,12 @@ function pageForm(pid, cid, intent){
   const carWhen = [carDate(c), c.departAt||c.confirmBy].filter(Boolean).join(' · ');
   const routeFor = tid => tid==='go' ? p.name + ' ← شبين الكوم' : tid==='back' ? 'شبين الكوم ← ' + p.name : p.name + ' ⇄ شبين الكوم';
   const maxSeat = Math.max(1, Math.min(Number(c.maxSeats)||2, seatsLeft(c)));
-  let seatN = 1;
+  const __sp = window.__seatPick || (window.__seatPick = {});
+  const __s0 = __sp[c.id] || {};
+  if(__s0.type && TYPES[__s0.type] && tripsOf(c).includes(__s0.type)) curType = __s0.type;
+  let seatN = Math.max(1, Math.min(Number(__s0.seats)||1, maxSeat));
+  const seatPick = ()=>Math.max(1, Math.min(Number((__sp[c.id]||{}).seats)||1, maxSeat));
+  const typePick = ()=>{ const t=(__sp[c.id]||{}).type; return (t && TYPES[t] && tripsOf(c).includes(t)) ? t : curType; };
   window.__fullv = 1;
   app.innerHTML = `
     <button class="back" onclick="location.hash='#/'">${I.chev} كل النقط</button>
@@ -1057,7 +1071,7 @@ function pageForm(pid, cid, intent){
     const all = store.bookings;
     all.push({
       id, pointId: pid, carId: c.id, confirmBy: c.confirmBy,
-      type: curType, typeName: t.name, price: carPrice(c,curType)*seatN, unitPrice: carPrice(c,curType), seats: seatN,
+      type: typePick(), typeName: TYPES[typePick()].name, price: carPrice(c,typePick())*seatPick(), unitPrice: carPrice(c,typePick()), seats: seatPick(),
       dateISO, dateText: fmtDate(dateISO),
       name, phone, branch, ownerUid: (authUser?authUser.uid:''), driverUid: (c.driverId||''),
       startText: c.departAt || c.confirmBy || '', endText: '',
@@ -1069,8 +1083,8 @@ function pageForm(pid, cid, intent){
   document.getElementById('nextBtn').onclick = ()=>{
     if(bookClosed(c)){ toast('الحجز على العربية دي اتقفل'); return; }
     const branch = (document.getElementById('fBranch').value || '').trim();
-    const t = TYPES[curType];
-    const total = carPrice(c,curType)*seatN;
+    const t = TYPES[typePick()];
+    const total = carPrice(c,typePick())*seatPick();
     const sheet = document.createElement('div');
     sheet.className = 'cf-sheet';
     sheet.id = 'cfSheet';
@@ -1080,7 +1094,7 @@ function pageForm(pid, cid, intent){
         <div class="bk-row"><span>العربية</span><b>${esc(c.desc)}</b></div>
         <div class="bk-row"><span>الوقت</span><b>${esc(carWhen)}</b></div>
         <div class="bk-row"><span>نوع الرحلة</span><b>${esc(t.name)}</b></div>
-        <div class="bk-row"><span>عدد الكراسي</span><b>${seatN}</b></div>
+        <div class="bk-row"><span>عدد الكراسي</span><b>${seatPick()}</b></div>
         <div class="bk-row"><span>الإجمالي</span><b>${total} ج</b></div>
         <div class="bk-row"><span>الاسم</span><b>${esc(me.name)}</b></div>
         <div class="bk-row"><span>الموبايل</span><b dir="ltr">${esc(me.phone)}</b></div>
@@ -1096,6 +1110,7 @@ function pageForm(pid, cid, intent){
     document.getElementById('cfOk').onclick = ()=>{ const el=document.getElementById('cfSheet'); if(el) el.remove(); placeBooking(branch); };
   };
   const paintSeat = ()=>{
+    __sp[c.id] = Object.assign({}, __sp[c.id], {seats: seatN, type: curType});
     const n=document.getElementById('ssNum'), mn=document.getElementById('ssMinus'), pl=document.getElementById('ssPlus'), np=document.getElementById('nextPrice');
     if(n) n.textContent = seatN;
     if(mn) mn.disabled = seatN<=1;
@@ -1916,6 +1931,7 @@ function pageAdminCar(cid){
   if(!c){ location.hash='#/admin'; return; }
   const p = findPoint(c.pointId), st = carStats(c);
   const riders = store.bookings.filter(b=>b.carId===cid && b.status!=='cancelled' && b.status!=='rejected');
+  if(AUTH_ON && isAdminUser()) setTimeout(()=>recountSeats(cid, MEM.bookings||[]), 800);
   const q = acQ.trim();
   const taken = new Set(riders.map(b=>b.phone));
   const found = q ? store.users.filter(u=>(u.name.includes(q)||u.phone.includes(q)) && !taken.has(u.phone)) : [];
@@ -2372,7 +2388,7 @@ route();
 </script>
 <script>
 (function(){
-  var B='0c8f3930';
+  var B='fe1e2f2d';
   window.__BUILD = B;
   if(/[?&]b=/.test(location.search)) return;
   try{ if(sessionStorage.getItem('arb_b')===B) return; }catch(e){}
